@@ -1,24 +1,36 @@
 <?php
 header('Content-Type: application/json; charset=utf-8');
-require_once $_SERVER['DOCUMENT_ROOT'] . '/php/config/db.php';
+require_once __DIR__ . '/../config/auth.php';
+$utente = guestmaster_require_api_user();
 
 $query = isset($_GET['q']) ? trim($_GET['q']) : '';
 
 try {
     if (!empty($query) && strlen($query) >= 2) {
         // Se l'utente sta scrivendo e digita almeno 2 caratteri, filtriamo
-        $sql = "SELECT id, nome, cognome, codice_fiscale, cellulare, email, indirizzo, citta 
+        $sql = "SELECT id, nome, cognome, codice_fiscale, cellulare, email, indirizzo, citta
                 FROM clienti 
-                WHERE nome ILIKE :q OR cognome ILIKE :q OR cellulare ILIKE :q OR codice_fiscale ILIKE :q 
+                WHERE amministratore_id = :amministratore_id AND (
+                   LOWER(nome) LIKE LOWER(:q_nome)
+                   OR LOWER(cognome) LIKE LOWER(:q_cognome)
+                   OR LOWER(cellulare) LIKE LOWER(:q_cellulare)
+                   OR LOWER(codice_fiscale) LIKE LOWER(:q_codice_fiscale))
                 ORDER BY cognome, nome ASC LIMIT 10";
         $stmt = $pdo->prepare($sql);
-        $stmt->execute(['q' => "%$query%"]);
+        $likeQuery = "%$query%";
+        $stmt->execute([
+            'q_nome' => $likeQuery,
+            'q_cognome' => $likeQuery,
+            'q_cellulare' => $likeQuery,
+            'q_codice_fiscale' => $likeQuery,
+            'amministratore_id' => guestmaster_tenant_id($utente),
+        ]);
     } else {
-        // Se il campo è vuoto (es. all'apertura della modale), restituisce TUTTI i clienti del DB
         $sql = "SELECT id, nome, cognome, codice_fiscale, cellulare, email, indirizzo, citta 
-                FROM clienti 
+                FROM clienti WHERE amministratore_id = :amministratore_id
                 ORDER BY cognome, nome ASC";
-        $stmt = $pdo->query($sql);
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute(['amministratore_id' => guestmaster_tenant_id($utente)]);
     }
 
     $clienti = $stmt->fetchAll(PDO::FETCH_ASSOC);

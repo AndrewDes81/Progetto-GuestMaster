@@ -1,6 +1,8 @@
 <?php
-// Caricamento della configurazione e delle funzioni JSON se non già incluse
+require_once __DIR__ . '/../php/config/auth.php';
 require_once __DIR__ . '/../php/config/json.php';
+$utente = guestmaster_require_api_user();
+$amministratoreId = guestmaster_tenant_id($utente);
 
 $anno = isset($_GET['anno']) ? (int)$_GET['anno'] : date('Y');
 $mese = isset($_GET['mese']) ? (int)$_GET['mese'] : date('n');
@@ -17,11 +19,46 @@ $giorniSettimana = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
 $numeroGiorni = (int)date('t', strtotime("$anno-$mese-01"));
 $primoGiorno = (int)date('N', strtotime("$anno-$mese-01"));
 
-// Leggiamo tutte le prenotazioni per colorare il calendario
-$prenotazioni = function_exists('leggiJson') ? leggiJson('prenotazioni.json') : [];
+// Leggiamo le prenotazioni dal database, unica fonte dei dati
+$prenotazioni = [];
+$erroreCaricamentoPrenotazioni = false;
+try {
+    $strutturaSelezionata = isset($_GET['struttura_id']) ? $_GET['struttura_id'] : 'all';
+    $importi = $utente['ruolo'] === 'amministratore'
+        ? ', p.prezzo_totale AS costo_totale, p.caparra, p.saldo'
+        : '';
+    $sql = "SELECT p.id, p.cliente_id, p.stanza_id,
+                   p.data_arrivo AS dal, p.data_partenza AS al,
+                   p.numero_ospiti $importi, p.stato, p.note
+            FROM prenotazioni p
+            JOIN stanze s ON s.id = p.stanza_id
+            JOIN strutture st ON st.id = s.struttura_id
+            WHERE st.amministratore_id = :amministratore_id";
+    $params = [':amministratore_id' => $amministratoreId];
+
+    if ($strutturaSelezionata !== '' && $strutturaSelezionata !== 'all') {
+        $sql .= " AND s.struttura_id = :struttura_id";
+        $params[':struttura_id'] = (int)$strutturaSelezionata;
+    }
+
+    $sql .= " ORDER BY p.data_arrivo";
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($params);
+    $prenotazioni = $stmt->fetchAll(PDO::FETCH_ASSOC);
+} catch (PDOException $e) {
+    error_log('Unable to load calendar reservations: ' . $e->getMessage());
+    $erroreCaricamentoPrenotazioni = true;
+    $prenotazioni = [];
+}
 ?>
 
 <div class="calendar-wrapper">
+
+    <?php if ($erroreCaricamentoPrenotazioni) : ?>
+        <div class="alert alert-danger" role="alert">
+            Non è stato possibile caricare le prenotazioni dal database.
+        </div>
+    <?php endif; ?>
 
     <div class="calendar-title mb-3 fw-bold text-secondary">
         <?php echo $mesi[$mese] . ' ' . $anno; ?>
@@ -54,36 +91,51 @@ $prenotazioni = function_exists('leggiJson') ? leggiJson('prenotazioni.json') : 
                     $dataCorrente = sprintf('%04d-%02d-%02d', $anno, $mese, $giorno);
 
                     $coloreSfondo = '';
-                    $prenotazioneTrovata = null;
+                    $classeStato = '';
+                    $prenotazioniDelGiorno = [];
 
                     // Verifichiamo se questa data cade in una prenotazione esistente
                     if (is_array($prenotazioni)) {
                         foreach ($prenotazioni as $p) {
-                            if (isset($p['dal'], $p['al']) && $dataCorrente >= $p['dal'] && $dataCorrente <= $p['al']) {
-                                $prenotazioneTrovata = $p;
-                                if (function_exists('coloreDaStato') && isset($p['stato'])) {
-                                    $coloreSfondo = coloreDaStato($p['stato']);
-                                }
-                                break;
+                            if (isset($p['dal'], $p['al']) && $dataCorrente >= $p['dal'] && $dataCorrente < $p['al']) {
+                                $prenotazioniDelGiorno[] = $p;
                             }
                         }
                     }
 
                     // Prepariamo stili e attributi se il giorno è occupato
+                    $prenotazioneTrovata = $prenotazioniDelGiorno[0] ?? null;
+                    if ($prenotazioneTrovata) {
+                        $coloreSfondo = coloreDaStato($prenotazioneTrovata['stato'] ?? 'PRENOTATA');
+                        $statoClasse = strtoupper(str_replace([' ', '-'], ['_', '_'], $prenotazioneTrovata['stato'] ?? 'PRENOTATA'));
+                        $statoClasse = $statoClasse === 'CONFERMATA' ? 'PRENOTATA' : $statoClasse;
+                        $classeStato = ' stato-' . strtolower($statoClasse);
+                    }
+
                     $stile = $coloreSfondo ? "style='background-color: {$coloreSfondo}; color: white;'" : "";
-                    $classeOccupato = $prenotazioneTrovata ? "occupato" : "";
-                    $idPrenotazioneAttr = $prenotazioneTrovata && isset($prenotazioneTrovata['id']) ? "data-prenotazione-id='{$prenotazioneTrovata['id']}'" : "";
+                    $classeOccupato = $prenotazioneTrovata ? "occupato{$classeStato}" : "";
+                    $idsPrenotazioni = implode(',', array_map(
+                        static function ($prenotazione) {
+                            return (int)$prenotazione['id'];
+                        },
+                        $prenotazioniDelGiorno
+                    ));
+                    $idsPrenotazioniAttr = $idsPrenotazioni !== '' ? "data-prenotazione-ids='$idsPrenotazioni'" : "";
+                    $badgePrenotazioni = count($prenotazioniDelGiorno) > 1
+                        ? "<span class='booking-count' aria-label='" . count($prenotazioniDelGiorno) . " prenotazioni'>" . count($prenotazioniDelGiorno) . "</span>"
+                        : "";
 
                     echo "
                         <td class='calendar-day text-center position-relative $classeOccupato'
                             data-day='$giorno'
                             data-date='$dataCorrente'
-                            $idPrenotazioneAttr
+                            $idsPrenotazioniAttr
                             $stile>
                             <div class='day-content'>
                                 <span class='day-number'>
                                     $giorno
                                 </span>
+                                $badgePrenotazioni
                             </div>
                         </td>
                     ";
@@ -104,4 +156,12 @@ $prenotazioni = function_exists('leggiJson') ? leggiJson('prenotazioni.json') : 
             </tr>
         </tbody>
     </table>
+
+    <div class="booking-status-legend" aria-label="Legenda stati prenotazioni">
+        <span><i style="background:#3498db"></i>Prenotata</span>
+        <span><i style="background:#f39c12"></i>Caparra versata</span>
+        <span><i style="background:#27ae60"></i>Saldo pagato</span>
+        <span><i style="background:#2c3e50"></i>Conclusa</span>
+        <span><i style="background:#7f8c8d"></i>Annullata</span>
+    </div>
 </div>

@@ -1,16 +1,33 @@
 <?php
 // includes/modals/modal_impostazioni.php
-require_once __DIR__ . '/../../php/config/db.php';
+require_once __DIR__ . '/../../php/config/auth.php';
+$utenteImpostazioni = guestmaster_require_api_user();
+guestmaster_require_admin($utenteImpostazioni);
 
-$struttura_id = $_SESSION['struttura_id'] ?? 1;
+$struttura_id = isset($strutturaSelezionata) && $strutturaSelezionata !== 'all'
+    ? (int)$strutturaSelezionata
+    : 0;
+if ($struttura_id <= 0) {
+    $stmtPrimaStruttura = $pdo->prepare(
+        'SELECT id FROM strutture WHERE amministratore_id = :amministratore_id ORDER BY id LIMIT 1'
+    );
+    $stmtPrimaStruttura->execute([':amministratore_id' => guestmaster_tenant_id($utenteImpostazioni)]);
+    $struttura_id = (int)$stmtPrimaStruttura->fetchColumn();
+}
 
 // Valori predefiniti di sicurezza nel caso la tabella o il record non esistano
 $modalitaAttuale = 'mock';
 $apiKeyAttuale = '';
 
 try {
-    $stmt = $pdo->prepare("SELECT nome, modalita_ocr, api_key_ocr FROM strutture WHERE id = :id");
-    $stmt->execute([':id' => $struttura_id]);
+    $stmt = $pdo->prepare(
+        'SELECT nome, modalita_ocr, api_key_ocr FROM strutture
+         WHERE id = :id AND amministratore_id = :amministratore_id'
+    );
+    $stmt->execute([
+        ':id' => $struttura_id,
+        ':amministratore_id' => guestmaster_tenant_id($utenteImpostazioni),
+    ]);
     $strutturaConf = $stmt->fetch(PDO::FETCH_ASSOC);
 
     if ($strutturaConf) {
@@ -30,6 +47,8 @@ try {
         <div class="modal-content border-0 shadow">
             
             <form id="formImpostazioni" method="POST" action="php/salva_impostazioni.php">
+                <input type="hidden" name="struttura_id" value="<?= (int)$struttura_id ?>">
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(guestmaster_csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
                 <div class="modal-header bg-light">
                     <h5 class="modal-title" id="impostazioniModalLabel"><i class="bi bi-gear-fill me-2"></i>Impostazioni Struttura & OCR</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>

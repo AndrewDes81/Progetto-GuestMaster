@@ -1,3 +1,9 @@
+<?php
+require_once __DIR__ . '/../../php/config/auth.php';
+$utenteModalPrenotazione = guestmaster_require_api_user();
+$isAmministratorePrenotazione = $utenteModalPrenotazione
+    && $utenteModalPrenotazione['ruolo'] === 'amministratore';
+?>
 <div class="modal fade" id="prenotazioneModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg">
         <div class="modal-content">
@@ -56,29 +62,37 @@
                             <label class="form-label">N. Ospiti</label>
                             <input type="number" name="numero_ospiti" id="numeroOspiti" class="form-control" value="1" min="1" required>
                         </div>
+                        <?php if ($isAmministratorePrenotazione): ?>
                         <div class="col-md-3 mb-3">
                             <label class="form-label">Costo Totale (€)</label>
-                            <input type="number" step="0.01" name="prezzo_totale" id="costoTotale" class="form-control" value="0.00" required>
+                            <input type="number" step="0.01" min="0" name="prezzo_totale" id="costoTotale" class="form-control" value="0.00" required>
                         </div>
                         <div class="col-md-3 mb-3">
                             <label class="form-label">Caparra (€)</label>
-                            <input type="number" step="0.01" name="caparra" id="caparra" class="form-control" value="0.00">
+                            <input type="number" step="0.01" min="0" name="caparra" id="caparra" class="form-control" value="0.00">
                         </div>
                         <div class="col-md-3 mb-3">
-                            <label class="form-label">Saldo (€ - Auto)</label>
+                            <label class="form-label">Saldo versato (€)</label>
+                            <input type="number" step="0.01" min="0" name="saldo_versato" id="saldoVersato" class="form-control" value="0.00">
+                            <div class="form-text">Importo totale già incassato oltre alla caparra.</div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">Saldo residuo (€)</label>
                             <input type="number" step="0.01" name="saldo" id="saldo" class="form-control" readonly>
                         </div>
+                        <?php endif; ?>
                     </div>
 
                     <div class="mb-3">
                         <label class="form-label">Stato Prenotazione</label>
                         <select name="stato" class="form-select" required>
-                            <option value="PRENOTATA">Prenotata</option>
-                            <option value="CAPARRA_VERSATA" selected>Caparra Versata</option>
+                            <option value="PRENOTATA" selected>Prenotata</option>
+                            <option value="CAPARRA_VERSATA">Caparra Versata</option>
                             <option value="SALDO_PAGATO">Saldo Pagato</option>
                             <option value="CONCLUSA">Conclusa</option>
                             <option value="ANNULLATA">Annullata</option>
                         </select>
+                        <div class="form-text">“Saldo pagato” richiede il saldo residuo a zero; “Conclusa” anche il check-out già avvenuto.</div>
                     </div>
 
                     <div class="mb-3">

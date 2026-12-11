@@ -182,11 +182,14 @@ document.addEventListener('DOMContentLoaded', function () {
         prenotazioniCliente.forEach(p => {
             const card = document.createElement('div');
             card.className = 'card card-body p-2 border-start border-4 border-primary shadow-sm bg-light';
+            const importi = p.costo_totale !== undefined || p.caparra !== undefined
+                ? `<div class="small text-muted">Totale: <strong class="text-success">€ ${parseFloat(p.costo_totale || p.prezzo || 0).toFixed(2)}</strong> | Caparra: € ${parseFloat(p.caparra || 0).toFixed(2)}</div>`
+                : '';
             card.innerHTML = `
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
                         <small class="fw-bold text-dark">🗓️ ${p.dal || '?'} ➔ ${p.al || '?'}</small>
-                        <div class="small text-muted">Totale: <strong class="text-success">€ ${parseFloat(p.costo_totale || p.prezzo || 0).toFixed(2)}</strong> | Caparra: € ${parseFloat(p.caparra || 0).toFixed(2)}</div>
+                        ${importi}
                     </div>
                     <span class="badge bg-primary text-white">${p.stato || 'Confermata'}</span>
                 </div>

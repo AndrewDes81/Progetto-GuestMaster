@@ -5,8 +5,45 @@ document.addEventListener('DOMContentLoaded', () => {
     const dataPartenzaInput = document.getElementById('dataAl');
     const costoTotaleInput = document.getElementById('costoTotale');
     const caparraInput = document.getElementById('caparra');
+    const saldoVersatoInput = document.getElementById('saldoVersato');
     const saldoInput = document.getElementById('saldo');
     const numNottiDisplay = document.getElementById('numNottiDisplay');
+
+    window.aggiornaNottiPrenotazione = function () {
+        if (!dataArrivoInput || !dataPartenzaInput) return 0;
+
+        const arrivo = new Date(dataArrivoInput.value);
+        const partenza = new Date(dataPartenzaInput.value);
+        const diffNotti = Math.ceil((partenza - arrivo) / (1000 * 60 * 60 * 24));
+        const notti = Number.isFinite(diffNotti) && diffNotti > 0 ? diffNotti : 0;
+
+        if (numNottiDisplay) {
+            numNottiDisplay.value = notti;
+        }
+
+        return notti;
+    };
+
+    function aggiornaLimiteCheckOut() {
+        if (!dataArrivoInput || !dataPartenzaInput) return;
+        if (!dataArrivoInput.value) {
+            dataPartenzaInput.removeAttribute('min');
+            return;
+        }
+
+        const [anno, mese, giorno] = dataArrivoInput.value.split('-').map(Number);
+        const primoCheckOut = new Date(anno, mese - 1, giorno + 1);
+        const minimo = [
+            primoCheckOut.getFullYear(),
+            String(primoCheckOut.getMonth() + 1).padStart(2, '0'),
+            String(primoCheckOut.getDate()).padStart(2, '0')
+        ].join('-');
+        dataPartenzaInput.min = minimo;
+
+        if (dataPartenzaInput.value && dataPartenzaInput.value < minimo) {
+            dataPartenzaInput.value = '';
+        }
+    }
 
     // Funzione di calcolo del costo totale
     function calcolaCostoTotale() {
@@ -15,71 +52,101 @@ document.addEventListener('DOMContentLoaded', () => {
         const stanzaId = stanzaSelect.value;
         const arrivoVal = dataArrivoInput.value;
         const partenzaVal = dataPartenzaInput.value;
+        const diffNotti = window.aggiornaNottiPrenotazione();
 
-        if (stanzaId && arrivoVal && partenzaVal) {
-            const arrivo = new Date(arrivoVal);
-            const partenza = new Date(partenzaVal);
+        if (stanzaId && arrivoVal && partenzaVal && diffNotti > 0) {
+            let prezzoNotte = 0;
 
-            // Calcolo delle notti
-            const diffTime = partenza - arrivo;
-            const diffNotti = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-
-            if (diffNotti > 0) {
-                // Aggiorna il display visivo delle notti (se l'input esiste nella modale)
-                if (numNottiDisplay) {
-                    numNottiDisplay.value = diffNotti;
-                }
-
-                let prezzoNotte = 0;
-
-                // Tentativo di lettura da window.struttureData
-                if (typeof window.struttureData !== 'undefined' && Array.isArray(window.struttureData)) {
-                    for (const struttura of window.struttureData) {
-                        if (struttura.stanze) {
-                            const stanzaTrovata = struttura.stanze.find(s => s.id == stanzaId);
-                            if (stanzaTrovata) {
-                                prezzoNotte = parseFloat(stanzaTrovata.prezzo_notte_base) || 0;
-                                break;
-                            }
+            if (Array.isArray(window.struttureData)) {
+                for (const struttura of window.struttureData) {
+                    if (struttura.stanze) {
+                        const stanzaTrovata = struttura.stanze.find(s => s.id == stanzaId);
+                        if (stanzaTrovata) {
+                            prezzoNotte = parseFloat(stanzaTrovata.prezzo_notte_base) || 0;
+                            break;
                         }
                     }
                 }
-
-                // Fallback sull'attributo data-prezzo dell'option HTML
-                if (prezzoNotte === 0 && stanzaSelect.selectedIndex >= 0) {
-                    const selectedOption = stanzaSelect.options[stanzaSelect.selectedIndex];
-                    prezzoNotte = parseFloat(selectedOption.getAttribute('data-prezzo')) || 0;
-                }
-
-                const totale = diffNotti * prezzoNotte;
-                costoTotaleInput.value = totale.toFixed(2);
-                
-                calcolaSaldo();
-            } else {
-                costoTotaleInput.value = '0.00';
-                calcolaSaldo();
             }
+
+            if (prezzoNotte === 0 && stanzaSelect.selectedIndex >= 0) {
+                const selectedOption = stanzaSelect.options[stanzaSelect.selectedIndex];
+                prezzoNotte = parseFloat(selectedOption.getAttribute('data-prezzo')) || 0;
+            }
+
+            const totale = diffNotti * prezzoNotte;
+            costoTotaleInput.value = totale.toFixed(2);
+        } else {
+            costoTotaleInput.value = '0.00';
         }
+
+        calcolaSaldo();
     }
 
     // Calcolo automatico del saldo
     function calcolaSaldo() {
-        if (!costoTotaleInput || !caparraInput || !saldoInput) return;
+        if (!costoTotaleInput || !caparraInput || !saldoVersatoInput || !saldoInput) return;
         const totale = parseFloat(costoTotaleInput.value) || 0;
         const caparra = parseFloat(caparraInput.value) || 0;
-        let saldo = totale - caparra;
+        const saldoVersato = parseFloat(saldoVersatoInput.value) || 0;
+        let saldo = totale - caparra - saldoVersato;
         if (saldo < 0) saldo = 0;
         saldoInput.value = saldo.toFixed(2);
     }
 
+    function verificaStatoPagamento() {
+        if (!costoTotaleInput || !caparraInput || !saldoVersatoInput) return true;
+
+        const totale = Math.round((parseFloat(costoTotaleInput.value) || 0) * 100);
+        const caparra = Math.round((parseFloat(caparraInput.value) || 0) * 100);
+        const saldoVersato = Math.round((parseFloat(saldoVersatoInput.value) || 0) * 100);
+        const stato = document.querySelector('#formPrenotazione [name="stato"]')?.value;
+
+        if (caparra + saldoVersato > totale) {
+            alert('Caparra e saldo versato non possono superare il costo totale.');
+            return false;
+        }
+
+        if (['SALDO_PAGATO', 'CONCLUSA'].includes(stato) && caparra + saldoVersato < totale) {
+            alert('Per impostare questo stato devi registrare il pagamento completo.');
+            return false;
+        }
+
+        if (stato === 'CONCLUSA') {
+            const oggi = new Date();
+            const dataOggi = [
+                oggi.getFullYear(),
+                String(oggi.getMonth() + 1).padStart(2, '0'),
+                String(oggi.getDate()).padStart(2, '0')
+            ].join('-');
+            if (!dataPartenzaInput || dataPartenzaInput.value >= dataOggi) {
+                alert('La prenotazione può essere conclusa solo dopo la data di check-out.');
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     // Registrazione degli eventi di ascolto sui campi corretti
     if (stanzaSelect) stanzaSelect.addEventListener('change', calcolaCostoTotale);
-    if (dataArrivoInput) dataArrivoInput.addEventListener('change', calcolaCostoTotale);
+    if (dataArrivoInput) {
+        dataArrivoInput.addEventListener('change', () => {
+            aggiornaLimiteCheckOut();
+            if (dataPartenzaInput) dataPartenzaInput.value = '';
+            calcolaCostoTotale();
+        });
+    }
     if (dataPartenzaInput) dataPartenzaInput.addEventListener('change', calcolaCostoTotale);
+    document.getElementById('prenotazioneModal')?.addEventListener('show.bs.modal', () => {
+        aggiornaLimiteCheckOut();
+        window.aggiornaNottiPrenotazione();
+    });
 
     if (costoTotaleInput && caparraInput) {
         costoTotaleInput.addEventListener('input', calcolaSaldo);
         caparraInput.addEventListener('input', calcolaSaldo);
+        saldoVersatoInput?.addEventListener('input', calcolaSaldo);
     }
 
     // Gestione invio form di prenotazione
@@ -88,6 +155,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     formPrenotazione.addEventListener('submit', async function (e) {
         e.preventDefault();
+        if (!verificaStatoPagamento()) return;
 
         try {
             const formData = new FormData(this);
@@ -101,6 +169,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const response = await fetch(url, {
                 method: 'POST',
+                headers: {
+                    'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]')?.content || ''
+                },
                 body: formData
             });
 

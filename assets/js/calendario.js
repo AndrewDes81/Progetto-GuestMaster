@@ -3,70 +3,135 @@ document.addEventListener('DOMContentLoaded', () => {
     let prenotazioneCorrenteId = null;
     let datiPrenotazioneCorrente = null;
     let clienteCorrenteId = null;
+    let clienteCorrente = null;
+    let prenotazioniSettimana = new Map();
 
-    // 1. Gestione dei click sui singoli giorni del calendario
-    const giorni = document.querySelectorAll('.calendar-day');
-    giorni.forEach(giorno => {
-        giorno.addEventListener('click', () => {
-            const prenotazioneId = giorno.dataset.prenotazioneId;
+    const escapHtml = value => String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
 
-            // Se la cella contiene una prenotazione, carichiamo i dati via AJAX
-            if (prenotazioneId) {
-                fetch(`php/prenotazioni/get_prenotazione.php?id=${prenotazioneId}`)
-                    .then(response => response.json())
-                    .then(data => {
-                        if (data.success) {
-                            const p = data.prenotazione;
-                            const c = data.cliente;
+    function selezionaPrenotazione(p, c) {
+        prenotazioneCorrenteId = p.id;
+        datiPrenotazioneCorrente = p;
+        clienteCorrente = c;
+        clienteCorrenteId = c ? c.id : (p.cliente_id || null);
+    }
 
-                            // Salviamo l'ID e l'intero oggetto nelle variabili globali
-                            prenotazioneCorrenteId = p.id;
-                            datiPrenotazioneCorrente = p;
-                            clienteCorrenteId = c ? c.id : (p.cliente_id || null); // <-- Salviamo l'ID cliente
+    function renderPrenotazione(p, c, selezionabile) {
+        const mostraImporti = p.costo_totale !== undefined || p.caparra !== undefined || p.saldo !== undefined;
+        const totale = p.costo_totale ?? p.prezzo ?? p.importo ?? '0';
+        const caparra = p.caparra ?? p.acconto ?? '0';
+        const saldoVersato = p.saldo_versato ?? '0';
+        const saldo = p.saldo ?? '0';
+        const nomeCliente = c
+            ? [c.nome, c.cognome].filter(value => value && String(value).trim()).map(escapHtml).join(' ') || 'N/D'
+            : `Non associato (ID ${escapHtml(p.cliente_id || 'N/D')})`;
+        const datoCliente = value => value && String(value).trim() ? escapHtml(value) : 'N/D';
+        const indirizzoStruttura = [p.struttura_indirizzo, p.struttura_citta]
+            .filter(value => value && String(value).trim())
+            .map(escapHtml)
+            .join(', ');
 
-                            const totale = p.costo_totale !== undefined ? p.costo_totale : (p.prezzo || p.importo || '0');
-                            const caparra = p.caparra !== undefined ? p.caparra : (p.acconto || '0');
-                            const saldo = p.saldo !== undefined ? p.saldo : '0';
+        return `
+            <section class="booking-detail-card mb-3 p-3 border rounded">
+                <h6 class="text-secondary fw-bold border-bottom pb-2">👤 Informazioni Cliente</h6>
+                <p class="mb-1"><strong>Nome:</strong> ${nomeCliente}</p>
+                <p class="mb-1"><strong>Codice Fiscale:</strong> ${datoCliente(c?.codice_fiscale)}</p>
+                <p class="mb-1"><strong>Cellulare:</strong> ${datoCliente(c?.cellulare)}</p>
+                <p class="mb-1"><strong>Email:</strong> ${datoCliente(c?.email)}</p>
+                <p class="mb-1"><strong>Indirizzo:</strong> ${datoCliente(c?.indirizzo)}</p>
+                <p class="mb-3"><strong>Città:</strong> ${datoCliente(c?.citta)}</p>
+                <h6 class="text-secondary fw-bold border-bottom pb-2">📅 Dettagli Prenotazione</h6>
+                <p class="mb-1"><strong>Check-in (Dal):</strong> ${escapHtml(p.dal)}</p>
+                <p class="mb-1"><strong>Check-out (Al):</strong> ${escapHtml(p.al)}</p>
+                <p class="mb-1"><strong>Struttura:</strong> ${datoCliente(p.struttura_nome)}</p>
+                ${indirizzoStruttura ? `<p class="mb-1"><strong>Indirizzo:</strong> ${indirizzoStruttura}</p>` : ''}
+                <p class="mb-1"><strong>Stanza / Appartamento:</strong> ${datoCliente(p.nome_stanza)}</p>
+                <p class="mb-1"><strong>Stato:</strong> <span class="badge bg-info text-dark">${escapHtml(p.stato)}</span></p>
+                ${mostraImporti ? `<p class="mb-1"><strong>Totale:</strong> € ${escapHtml(totale)}</p>
+                <p class="mb-1"><strong>Caparra:</strong> € ${escapHtml(caparra)}</p>
+                <p class="mb-1"><strong>Saldo versato:</strong> € ${escapHtml(saldoVersato)}</p>
+                <p class="mb-1"><strong>Saldo residuo:</strong> € ${escapHtml(saldo)}</p>` : ''}
+                ${p.note ? `<p class="mt-2 mb-1"><strong>Note:</strong> ${escapHtml(p.note)}</p>` : ''}
+                ${selezionabile ? `<button type="button" class="btn btn-outline-primary btn-sm mt-2" data-booking-id="${escapHtml(p.id)}">Seleziona per modifica/eliminazione</button>` : ''}
+            </section>
+        `;
+    }
 
-                            // Creiamo il contenuto HTML da inserire nella modale
-                            const contenuto = `
-                                <div class="mb-3">
-                                    <h6 class="text-secondary fw-bold border-bottom pb-1">👤 Informazioni Cliente</h6>
-                                    <p class="mb-1"><strong>Nome:</strong> ${c ? c.nome + ' ' + c.cognome : 'Cliente non trovato'}</p>
-                                    <p class="mb-1"><strong>Codice Fiscale:</strong> ${c ? c.codice_fiscale : 'N/D'}</p>
-                                    <p class="mb-1"><strong>Cellulare:</strong> ${c ? c.cellulare : 'N/D'}</p>
-                                    <p class="mb-1"><strong>Email:</strong> ${c ? c.email : 'N/D'}</p>
-                                </div>
-                                <div>
-                                    <h6 class="text-secondary fw-bold border-bottom pb-1">📅 Dettagli Prenotazione</h6>
-                                    <p class="mb-1"><strong>Check-in (Dal):</strong> ${p.dal}</p>
-                                    <p class="mb-1"><strong>Check-out (Al):</strong> ${p.al}</p>
-                                    <p class="mb-1"><strong>Stato:</strong> <span class="badge bg-info text-dark">${p.stato}</span></p>
-                                    <p class="mb-1"><strong>Totale:</strong> € ${totale}</p>
-                                    <p class="mb-1"><strong>Caparra:</strong> € ${caparra}</p>
-                                    <p class="mb-1"><strong>Saldo:</strong> € ${saldo}</p>
-                                    ${p.note ? `<p class="mt-2 mb-1"><strong>Note:</strong> ${p.note}</p>` : ''}
-                                </div>
-                            `;
+    function mostraPrenotazioni(prenotazioni) {
+        prenotazioniSettimana = new Map(prenotazioni.map(({ prenotazione, cliente }) => [
+            String(prenotazione.id),
+            { prenotazione, cliente }
+        ]));
+        const primaPrenotazione = prenotazioni[0];
+        selezionaPrenotazione(primaPrenotazione.prenotazione, primaPrenotazione.cliente);
 
-                            document.getElementById('dettaglioContenuto').innerHTML = contenuto;
+        const intestazione = prenotazioni.length > 1
+            ? `<h6 class="fw-bold mb-3">Prenotazioni nel giorno (${prenotazioni.length})</h6>`
+            : '';
+        document.getElementById('dettaglioContenuto').innerHTML = intestazione + prenotazioni
+            .map(({ prenotazione, cliente }) => renderPrenotazione(prenotazione, cliente, prenotazioni.length > 1))
+            .join('');
+        document.querySelector('.booking-detail-card')?.classList.add('booking-detail-card-selected');
 
-                            // Mostriamo la modale di Bootstrap
-                            const modalElement = document.getElementById('dettaglioPrenotazioneModal');
-                            if (modalElement) {
-                                const modal = new bootstrap.Modal(modalElement);
-                                modal.show();
-                            }
-                        } else {
-                            alert('Errore: ' + data.message);
-                        }
-                    })
-                    .catch(err => {
-                        console.error('Errore di comunicazione:', err);
-                        alert('Impossibile caricare i dettagli della prenotazione.');
-                    });
+        const modalElement = document.getElementById('dettaglioPrenotazioneModal');
+        if (modalElement) {
+            bootstrap.Modal.getOrCreateInstance(modalElement).show();
+        }
+    }
+
+    async function caricaPrenotazioni(ids) {
+        const risultati = await Promise.all(ids.map(async id => {
+            const response = await fetch(`php/prenotazioni/get_prenotazione.php?id=${encodeURIComponent(id)}`);
+            if (!response.ok) {
+                throw new Error(`Errore HTTP ${response.status}`);
             }
+            const data = await response.json();
+            if (!data.success) {
+                throw new Error(data.message || 'Impossibile caricare la prenotazione.');
+            }
+            return { prenotazione: data.prenotazione, cliente: data.cliente };
+        }));
+        mostraPrenotazioni(risultati);
+    }
+
+    const righeCalendario = document.querySelectorAll('.calendar-table tbody tr');
+    righeCalendario.forEach(riga => {
+        const contienePrenotazioni = riga.querySelector('[data-prenotazione-ids]');
+        if (contienePrenotazioni) {
+            riga.classList.add('calendar-week-occupied');
+        }
+    });
+
+    const corpoCalendario = document.querySelector('.calendar-table tbody');
+    if (corpoCalendario) {
+        corpoCalendario.addEventListener('click', event => {
+            const giorno = event.target.closest('td.calendar-day[data-prenotazione-ids]');
+            if (!giorno) return;
+
+            const ids = [...new Set(giorno.dataset.prenotazioneIds.split(',').filter(Boolean))];
+            if (!ids.length) return;
+
+            caricaPrenotazioni(ids).catch(err => {
+                console.error('Errore di comunicazione:', err);
+                alert(err.message || 'Impossibile caricare i dettagli delle prenotazioni.');
+            });
         });
+
+    }
+
+    document.addEventListener('click', event => {
+        const pulsante = event.target.closest('[data-booking-id]');
+        if (!pulsante) return;
+
+        const selezione = prenotazioniSettimana.get(pulsante.dataset.bookingId);
+        if (!selezione) return;
+        selezionaPrenotazione(selezione.prenotazione, selezione.cliente);
+        document.querySelectorAll('.booking-detail-card').forEach(card => card.classList.remove('booking-detail-card-selected'));
+        pulsante.closest('.booking-detail-card').classList.add('booking-detail-card-selected');
     });
 
     // 2. Gestione eliminazione prenotazione
@@ -82,7 +147,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 fetch('php/prenotazioni/elimina_prenotazione.php', {
                     method: 'POST',
                     headers: {
-                        'Content-Type': 'application/json'
+                        'Content-Type': 'application/json',
+                        'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]')?.content || ''
                     },
                     body: JSON.stringify({ id: prenotazioneCorrenteId })
                 })
@@ -105,33 +171,60 @@ document.addEventListener('DOMContentLoaded', () => {
 // 3. Gestione modifica prenotazione (Apertura modale di inserimento precompilata)
     const btnModifica = document.getElementById('btnModificaPrenotazione');
     if (btnModifica) {
-        btnModifica.addEventListener('click', () => {
+        btnModifica.addEventListener('click', async () => {
             if (!datiPrenotazioneCorrente) {
                 alert('Nessuna prenotazione selezionata.');
                 return;
             }
 
-            // Chiudiamo la modale di dettaglio
-            const modalDettaglioEl = document.getElementById('dettaglioPrenotazioneModal');
-            const modalDettaglio = bootstrap.Modal.getInstance(modalDettaglioEl);
-            if (modalDettaglio) modalDettaglio.hide();
+            const selectStruttura = document.getElementById('strutturaId');
+            const inputStanza = document.getElementById('stanzaId');
+            try {
+                if (typeof window.caricaListaStrutture !== 'function') {
+                    throw new Error('Impossibile caricare le strutture.');
+                }
+                const strutture = await window.caricaListaStrutture();
+                const strutturaId = String(datiPrenotazioneCorrente.struttura_id || '');
+                const struttura = Array.isArray(strutture)
+                    ? strutture.find(item => String(item.id) === strutturaId)
+                    : null;
+                if (!struttura || !selectStruttura || !inputStanza) {
+                    throw new Error('La struttura o la stanza della prenotazione non è disponibile.');
+                }
+
+                selectStruttura.value = strutturaId;
+                selectStruttura.dispatchEvent(new Event('change'));
+                inputStanza.value = String(datiPrenotazioneCorrente.stanza_id || '');
+                if (!inputStanza.value) {
+                    throw new Error('La stanza della prenotazione non è disponibile.');
+                }
+            } catch (error) {
+                console.error('Errore nel caricamento della struttura prenotata:', error);
+                alert(error.message || 'Impossibile caricare la struttura e la stanza della prenotazione.');
+                return;
+            }
 
             // Precompiliamo i campi del form con i dati attuali
             const inputDal = document.getElementById('dataDal');
             const inputAl = document.getElementById('dataAl');
             const inputCosto = document.getElementById('costoTotale');
             const inputCaparra = document.getElementById('caparra');
+            const inputSaldoVersato = document.getElementById('saldoVersato');
             const inputSaldo = document.getElementById('saldo');
-            const inputStato = document.getElementById('stato');
-            const inputNote = document.getElementById('note');
+            const inputStato = document.querySelector('#formPrenotazione [name="stato"]');
+            const inputNote = document.querySelector('#formPrenotazione [name="note"]');
+            const inputNumeroOspiti = document.getElementById('numeroOspiti');
 
-            if (inputDal) inputDal.value = datiPrenotazioneCorrente.dal || '';
-            if (inputAl) inputAl.value = datiPrenotazioneCorrente.al || '';
-            if (inputCosto) inputCosto.value = datiPrenotazioneCorrente.costo_totale || datiPrenotazioneCorrente.prezzo || 0;
+            if (inputDal) inputDal.value = datiPrenotazioneCorrente.dal || datiPrenotazioneCorrente.data_arrivo || '';
+            if (inputAl) inputAl.value = datiPrenotazioneCorrente.al || datiPrenotazioneCorrente.data_partenza || '';
+            if (inputCosto) inputCosto.value = datiPrenotazioneCorrente.costo_totale ?? datiPrenotazioneCorrente.prezzo ?? 0;
             if (inputCaparra) inputCaparra.value = datiPrenotazioneCorrente.caparra || 0;
+            if (inputSaldoVersato) inputSaldoVersato.value = datiPrenotazioneCorrente.saldo_versato || 0;
             if (inputSaldo) inputSaldo.value = datiPrenotazioneCorrente.saldo || 0;
             if (inputStato) inputStato.value = datiPrenotazioneCorrente.stato || '';
             if (inputNote) inputNote.value = datiPrenotazioneCorrente.note || '';
+            if (inputNumeroOspiti) inputNumeroOspiti.value = datiPrenotazioneCorrente.numero_ospiti || 1;
+            window.aggiornaNottiPrenotazione?.();
 
             // 1. Assegniamo l'ID della prenotazione al form e all'input nascosto
             const formPrenotazione = document.getElementById('formPrenotazione');
@@ -154,11 +247,15 @@ document.addEventListener('DOMContentLoaded', () => {
             if (inputInfoCliente) {
                 // Se è un input di testo o una select
                 if (inputInfoCliente.tagName === 'INPUT' || inputInfoCliente.tagName === 'TEXTAREA') {
-                    inputInfoCliente.value = (typeof c !== 'undefined' && c) ? `${c.nome} ${c.cognome} - ${c.cellulare || ''}` : 'Cliente associato';
+                    inputInfoCliente.value = clienteCorrente ? `${clienteCorrente.nome} ${clienteCorrente.cognome} - ${clienteCorrente.cellulare || ''}` : 'Cliente associato';
                 } else {
-                    inputInfoCliente.textContent = (typeof c !== 'undefined' && c) ? `${c.nome} ${c.cognome}` : 'Cliente associato';
+                    inputInfoCliente.textContent = clienteCorrente ? `${clienteCorrente.nome} ${clienteCorrente.cognome}` : 'Cliente associato';
                 }
             }
+
+            const modalDettaglioEl = document.getElementById('dettaglioPrenotazioneModal');
+            const modalDettaglio = bootstrap.Modal.getInstance(modalDettaglioEl);
+            if (modalDettaglio) modalDettaglio.hide();
 
             // Apriamo la modale di inserimento/modifica
             const modalInserimentoEl = document.getElementById('prenotazioneModal');
@@ -178,7 +275,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const anno = selectAnno ? selectAnno.value : '';
 
         if (mese && anno) {
-            window.location.href = `index.php?mese=${mese}&anno=${anno}`;
+            const urlParams = new URLSearchParams(window.location.search);
+            urlParams.set('mese', mese);
+            urlParams.set('anno', anno);
+            window.location.search = urlParams.toString();
         }
     }
 

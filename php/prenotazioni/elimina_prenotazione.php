@@ -1,6 +1,8 @@
 <?php
 header('Content-Type: application/json');
-require_once '../config/json.php';
+require_once __DIR__ . '/../config/auth.php';
+$utente = guestmaster_require_api_user();
+guestmaster_require_csrf();
 
 try {
     // Leggiamo l'ID inviato via POST o GET
@@ -11,25 +13,18 @@ try {
         throw new Exception('ID prenotazione non valido.');
     }
 
-    $prenotazioni = leggiJson('prenotazioni.json');
-    $nuovePrenotazioni = [];
-    $trovata = false;
+    $tenantId = guestmaster_tenant_id($utente);
+    $stmt = $pdo->prepare(
+        'DELETE p FROM prenotazioni p
+         JOIN stanze s ON s.id = p.stanza_id
+         JOIN strutture st ON st.id = s.struttura_id
+         WHERE p.id = :id AND st.amministratore_id = :amministratore_id'
+    );
+    $stmt->execute([':id' => $id, ':amministratore_id' => $tenantId]);
 
-    foreach ($prenotazioni as $p) {
-        if ($p['id'] == $id) {
-            $trovata = true;
-            // Salta questa prenotazione (di fatto la elimina)
-            continue;
-        }
-        $nuovePrenotazioni[] = $p;
-    }
-
-    if (!$trovata) {
+    if ($stmt->rowCount() === 0) {
         throw new Exception('Prenotazione non trovata.');
     }
-
-    // Salviamo il file aggiornato
-    salvaJson('prenotazioni.json', $nuovePrenotazioni);
 
     echo json_encode([
         'success' => true,

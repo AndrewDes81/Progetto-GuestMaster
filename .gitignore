@@ -1,10 +1,12 @@
-# Dati locali del container PostgreSQL (da ignorare assolutamente)
+# Dati locali dei container database (da ignorare assolutamente)
 pgdata/
+mysqldata/
 docker-data/
 *.log
 
-# File sensibili / credenziali (se usate file .env)
+# File sensibili / credenziali
 .env
+php/config/db.local.php
 
 # MA MANTIENI IL DB INIT (non deve essere ignorato):
 # !db/init.sql

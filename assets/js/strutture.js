@@ -1,4 +1,5 @@
 document.addEventListener('DOMContentLoaded', function () {
+    const isAmministratore = document.body.dataset.role === 'amministratore';
     const strutturaModalEl = document.getElementById('strutturaModal');
     const modalGestioneStrutture = document.getElementById('gestioneStruttureModal');
     const inputCercaCard = document.getElementById('inputCercaStrutturaCard');
@@ -13,7 +14,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // 1. DICHIARAZIONE DELLA FUNZIONE PER PRIMA
     window.caricaListaStrutture = function () {
-        fetch('/php/strutture/get_strutture.php')
+        return fetch('/php/strutture/get_strutture.php')
             .then(res => res.json())
             .then(data => {
                 if (data.success && data.data) {
@@ -37,9 +38,14 @@ document.addEventListener('DOMContentLoaded', function () {
                     if (modalGestioneStrutture && modalGestioneStrutture.classList.contains('show')) {
                         applicaFiltroCard();
                     }
+                    return data.data;
                 }
+                return null;
             })
-            .catch(err => console.error("Errore fetch get_strutture:", err));
+            .catch(err => {
+                console.error("Errore fetch get_strutture:", err);
+                return null;
+            });
     };
 
     // 2. ORA LA CHIAMIAMO IN SICUREZZA
@@ -54,6 +60,18 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (avvisoStruttura) avvisoStruttura.style.display = 'block';
             }
             caricaListaStrutture();
+        });
+
+        strutturaModalEl.addEventListener('hidden.bs.modal', function () {
+            formStruttura?.reset();
+            if (strutturaIdEdit) strutturaIdEdit.value = '';
+            formStanza?.reset();
+            if (stanzaStrutturaId) stanzaStrutturaId.value = '';
+            if (sezioneStanze) sezioneStanze.style.display = 'none';
+            if (avvisoStruttura) avvisoStruttura.style.display = 'block';
+
+            const tbodyStanze = document.getElementById('listaStanzeTabel');
+            if (tbodyStanze) tbodyStanze.innerHTML = '';
         });
     }
 
@@ -110,14 +128,14 @@ document.addEventListener('DOMContentLoaded', function () {
                                 <i class="bi bi-upc-scan"></i> CIN: <span class="fw-semibold">${struct.codice_cin || 'Non inserito'}</span>
                                 <span class="badge bg-success float-end">${numStanze} Stanze</span>
                             </p>
-                            <div class="d-flex gap-2">
+                            ${isAmministratore ? `<div class="d-flex gap-2">
                                 <button class="btn btn-outline-primary btn-sm flex-fill" onclick="modificaStruttura(${struct.id})">
                                     <i class="bi bi-pencil-square"></i> Modifica
                                 </button>
                                 <button class="btn btn-primary btn-sm flex-fill" onclick="gestisciStanzeStruttura(${struct.id})">
                                     <i class="bi bi-door-open"></i> Stanze
                                 </button>
-                            </div>
+                            </div>` : ''}
                         </div>
                     </div>
                 </div>
@@ -130,10 +148,14 @@ document.addEventListener('DOMContentLoaded', function () {
         formStruttura.addEventListener('submit', function (e) {
             e.preventDefault();
             const formData = Object.fromEntries(new FormData(formStruttura));
+            formData.csrf_token = document.querySelector('meta[name="csrf-token"]')?.content || '';
 
             fetch('/php/strutture/salva_struttura.php', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]')?.content || ''
+                },
                 body: JSON.stringify(formData)
             })
                 .then(res => res.json())
@@ -160,10 +182,14 @@ document.addEventListener('DOMContentLoaded', function () {
         formStanza.addEventListener('submit', function (e) {
             e.preventDefault();
             const formData = Object.fromEntries(new FormData(formStanza));
+            formData.csrf_token = document.querySelector('meta[name="csrf-token"]')?.content || '';
 
             fetch('/php/strutture/salva_stanza.php', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]')?.content || ''
+                },
                 body: JSON.stringify(formData)
             })
                 .then(res => res.json())
@@ -198,8 +224,10 @@ document.addEventListener('DOMContentLoaded', function () {
                     const strutturaTrovata = window.struttureData.find(s => s.id == strutturaId);
                     if (strutturaTrovata && strutturaTrovata.stanze) {
                         strutturaTrovata.stanze.forEach(st => {
-                            // AGGIUNTO data-prezzo="${st.prezzo_notte_base}" QUI SOTTO:
-                            selectStanza.innerHTML += `<option value="${st.id}" data-prezzo="${st.prezzo_notte_base}">${st.nome_stanza} (${st.posti_letto} posti - €${st.prezzo_notte_base})</option>`;
+                        const prezzo = isAmministratore
+                            ? ` data-prezzo="${st.prezzo_notte_base}">${st.nome_stanza} (${st.posti_letto} posti - €${st.prezzo_notte_base})`
+                            : `>${st.nome_stanza} (${st.posti_letto} posti)`;
+                        selectStanza.innerHTML += `<option value="${st.id}"${prezzo}</option>`;
                         });
                     }
                 }

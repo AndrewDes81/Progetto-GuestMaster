@@ -3,7 +3,11 @@
 header('Content-Type: application/json');
 
 // Includiamo la connessione al database in modo assoluto
-require_once $_SERVER['DOCUMENT_ROOT'] . '/php/config/db.php';
+require_once __DIR__ . '/../config/auth.php';
+require_once __DIR__ . '/regole_pagamento.php';
+$utente = guestmaster_require_api_user();
+$amministratoreId = guestmaster_tenant_id($utente);
+guestmaster_require_csrf();
 
 try {
     // Supporto sia per FormData ($_POST) che per richieste JSON pure
@@ -19,89 +23,81 @@ try {
         throw new Exception("Dati non validi o mancanti.");
     }
 
-    $pdo->beginTransaction();
-
-   // --------------------------------------------------------
-    // 1. GESTIONE CLIENTE (Uso l'ID esistente o lo creo se nuovo)
+    // --------------------------------------------------------
+    // 1. Verifica cliente e stanza nel tenant corrente
     // --------------------------------------------------------
     $clienteId = !empty($input['cliente_id']) ? intval($input['cliente_id']) : null;
-
-    if (!$clienteId && !empty($input['codice_fiscale'])) {
-        $stmtCheck = $pdo->prepare("SELECT id FROM clienti WHERE UPPER(codice_fiscale) = UPPER(:cf)");
-        $stmtCheck->execute([':cf' => trim($input['codice_fiscale'])]);
-        $clienteEsistente = $stmtCheck->fetch();
-
-        if ($clienteEsistente) {
-            $clienteId = $clienteEsistente['id'];
-        }
-    }
-
-    // Se non abbiamo ancora un ID cliente valido, procediamo con l'inserimento del nuovo cliente
     if (!$clienteId) {
-        $sqlCliente = "INSERT INTO clienti (
-            nome, cognome, codice_fiscale, sesso, data_nascita, 
-            luogo_nascita, provincia_nascita, stato_nascita, tipo_documento, numero_documento,
-            rilasciato_da, data_emissione, data_scadenza, email, cellulare,
-            indirizzo, citta, provincia_residenza, stato_residenza
-        ) VALUES (
-            :nome, :cognome, :cf, :sesso, :data_nascita,
-            :luogo_nascita, :provincia_nascita, :stato_nascita, :tipo_doc, :num_doc,
-            :rilasciato_da, :data_emissione, :data_scadenza, :email, :cellulare,
-            :indirizzo, :citta, :provincia_residenza, :stato_residenza
-        ) RETURNING id";
-
-        $stmtCliente = $pdo->prepare($sqlCliente);
-        $stmtCliente->execute([
-            ':nome'                => $input['nome'] ?? '',
-            ':cognome'             => $input['cognome'] ?? '',
-            ':cf'                  => !empty($input['codice_fiscale']) ? strtoupper(trim($input['codice_fiscale'])) : null,
-            ':sesso'               => $input['sesso'] ?? null,
-            ':data_nascita'        => !empty($input['data_nascita']) ? $input['data_nascita'] : null,
-            ':luogo_nascita'       => $input['luogo_nascita'] ?? null,
-            ':provincia_nascita'   => $input['provincia_nascita'] ?? null,
-            ':stato_nascita'       => $input['stato_nascita'] ?? 'ITALIA',
-            ':tipo_doc'            => $input['tipo_documento'] ?? null,
-            ':num_doc'             => $input['numero_documento'] ?? null,
-            ':rilasciato_da'       => $input['rilasciato_da'] ?? null,
-            ':data_emissione'      => !empty($input['data_emissione']) ? $input['data_emissione'] : null,
-            ':data_scadenza'       => !empty($input['data_scadenza']) ? $input['data_scadenza'] : null,
-            ':email'               => $input['email'] ?? null,
-            ':cellulare'           => $input['cellulare'] ?? null,
-            ':indirizzo'           => $input['indirizzo'] ?? null,
-            ':citta'               => $input['citta'] ?? null,
-            ':provincia_residenza' => $input['provincia_residenza'] ?? null,
-            ':stato_residenza'     => $input['stato_residenza'] ?? 'ITALIA',
-        ]);
-
-        $clienteId = $stmtCliente->fetchColumn();
+        throw new Exception('Seleziona o registra un cliente prima di salvare la prenotazione.');
     }
+    guestmaster_require_owned_client($clienteId, $utente);
+
+    $stanzaId = isset($input['stanza_id']) ? (int)$input['stanza_id'] : 0;
+    $stmtStanza = $pdo->prepare(
+        'SELECT s.id FROM stanze s
+         JOIN strutture st ON st.id = s.struttura_id
+         WHERE s.id = :stanza_id AND st.amministratore_id = :amministratore_id'
+    );
+    $stmtStanza->execute([
+        ':stanza_id' => $stanzaId,
+        ':amministratore_id' => $amministratoreId,
+    ]);
+    if (!$stmtStanza->fetchColumn()) {
+        throw new Exception('Seleziona una stanza appartenente alle tue strutture.');
+    }
+
+    $dataArrivo = $input['data_arrivo'] ?? '';
+    $dataPartenza = $input['data_partenza'] ?? '';
+    validaDateSoggiornoPrenotazione($dataArrivo, $dataPartenza);
 
     // --------------------------------------------------------
     // 2. GESTIONE PRENOTAZIONE
     // --------------------------------------------------------
+    $isAmministratore = $utente['ruolo'] === 'amministratore';
+    $prezzoTotaleCentesimi = $isAmministratore
+        ? prenotazioneImportoInCentesimi($input['prezzo_totale'] ?? 0, 'totale')
+        : 0;
+    $caparraCentesimi = $isAmministratore
+        ? prenotazioneImportoInCentesimi($input['caparra'] ?? 0, 'caparra', true)
+        : 0;
+    $saldoVersatoCentesimi = $isAmministratore
+        ? prenotazioneImportoInCentesimi($input['saldo_versato'] ?? 0, 'saldo versato', true)
+        : 0;
+    $stato = $isAmministratore
+        ? validaStatoPagamentoPrenotazione(
+            $input['stato'] ?? 'PRENOTATA',
+            $prezzoTotaleCentesimi,
+            $caparraCentesimi,
+            $saldoVersatoCentesimi,
+            $dataPartenza
+        )
+        : 'PRENOTATA';
+    $saldoCentesimi = max(0, $prezzoTotaleCentesimi - $caparraCentesimi - $saldoVersatoCentesimi);
+
     $sqlPrenotazione = "INSERT INTO prenotazioni (
-        cliente_id, stanza_id, data_arrivo, data_partenza, numero_ospiti, prezzo_totale, caparra, saldo, note
+        cliente_id, stanza_id, data_arrivo, data_partenza, numero_ospiti,
+        prezzo_totale, caparra, saldo_versato, saldo, stato, note
     ) VALUES (
-        :cliente_id, :stanza_id, :data_arrivo, :data_partenza, :numero_ospiti, :prezzo_totale, :caparra, :saldo, :note
-    ) RETURNING id";
+        :cliente_id, :stanza_id, :data_arrivo, :data_partenza, :numero_ospiti,
+        :prezzo_totale, :caparra, :saldo_versato, :saldo, :stato, :note
+    )";
 
     $stmtPren = $pdo->prepare($sqlPrenotazione);
     $stmtPren->execute([
         ':cliente_id'    => $clienteId,
-        ':stanza_id'     => $input['stanza_id'] ?? null,
-        ':data_arrivo'   => $input['data_arrivo'],
-        ':data_partenza' => $input['data_partenza'],
+        ':stanza_id'     => $stanzaId,
+        ':data_arrivo'   => $dataArrivo,
+        ':data_partenza' => $dataPartenza,
         ':numero_ospiti' => $input['numero_ospiti'] ?? 1,
-        ':prezzo_totale' => $input['prezzo_totale'] ?? 0.00,
-        ':caparra'       => $input['caparra'] ?? 0.00,
-        ':saldo'          => $input['saldo'] ?? 0.00,
+        ':prezzo_totale' => prenotazioneImportoDaCentesimi($prezzoTotaleCentesimi),
+        ':caparra'       => prenotazioneImportoDaCentesimi($caparraCentesimi),
+        ':saldo_versato' => prenotazioneImportoDaCentesimi($saldoVersatoCentesimi),
+        ':saldo'         => prenotazioneImportoDaCentesimi($saldoCentesimi),
+        ':stato'          => $stato,
         ':note'          => $input['note'] ?? ''
     ]);
 
-    $prenotazioneId = $stmtPren->fetchColumn();
-
-    // Confermiamo la transazione SQL
-    $pdo->commit();
+    $prenotazioneId = $pdo->lastInsertId();
 
     echo json_encode([
         'success'         => true,

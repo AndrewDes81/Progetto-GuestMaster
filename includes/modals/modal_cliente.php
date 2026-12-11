@@ -29,12 +29,16 @@
 
                     <div class="row">
                         <div class="col-md-6 mb-3">
-                            <label class="form-label">Codice Fiscale</label>
-                            <input type="text" name="codice_fiscale" id="codice_fiscale" class="form-control text-uppercase">
+                            <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                                <label for="codice_fiscale" class="form-label mb-0">Codice Fiscale *</label>
+                                <button type="button" id="btnCalcolaCodiceFiscale" class="btn btn-outline-primary btn-sm">Calcola codice fiscale</button>
+                            </div>
+                            <input type="text" name="codice_fiscale" id="codice_fiscale" class="form-control text-uppercase" aria-describedby="esitoCalcoloCodiceFiscale" required>
+                            <small id="esitoCalcoloCodiceFiscale" class="form-text text-muted" role="status"></small>
                         </div>
                         <div class="col-md-3 mb-3">
                             <label class="form-label">Sesso</label>
-                            <select name="sesso" id="sesso" class="form-select">
+                            <select name="sesso" id="sesso" class="form-select" required>
                                 <option value="">Seleziona...</option>
                                 <option value="M">M</option>
                                 <option value="F">F</option>
@@ -42,18 +46,21 @@
                         </div>
                         <div class="col-md-3 mb-3">
                             <label class="form-label">Data di Nascita</label>
-                            <input type="date" name="data_nascita" id="data_nascita" class="form-control">
+                            <input type="date" name="data_nascita" id="data_nascita" class="form-control" required>
                         </div>
                     </div>
 
                     <div class="row">
                         <div class="col-md-6 mb-3">
                             <label class="form-label">Luogo di Nascita</label>
-                            <input type="text" name="luogo_nascita" id="luogo_nascita" class="form-control">
+                            <div class="position-relative">
+                                <input type="text" name="luogo_nascita" id="luogo_nascita" class="form-control" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="suggerimentiLuogoNascita" aria-expanded="false" required>
+                                <div id="suggerimentiLuogoNascita" class="list-group position-absolute start-0 top-100 w-100 overflow-auto shadow d-none" role="listbox" style="z-index: 1065; max-height: 15rem;"></div>
+                            </div>
                         </div>
                         <div class="col-md-6 mb-3">
                             <label class="form-label">Provincia Nascita</label>
-                            <input type="text" name="provincia_nascita" id="provincia_nascita" class="form-control" maxlength="2">
+                            <input type="text" name="provincia_nascita" id="provincia_nascita" class="form-control" maxlength="2" required>
                         </div>
                     </div>
 
@@ -64,22 +71,22 @@
                     <div class="row">
                         <div class="col-md-6 mb-3">
                             <label class="form-label">Tipo Documento</label>
-                            <input type="text" name="tipo_documento" id="tipo_documento" class="form-control" placeholder="es. CARTA DI IDENTITA">
+                            <input type="text" name="tipo_documento" id="tipo_documento" class="form-control" placeholder="es. CARTA DI IDENTITA" required>
                         </div>
                         <div class="col-md-6 mb-3">
                             <label class="form-label">Numero Documento</label>
-                            <input type="text" name="numero_documento" id="numero_documento" class="form-control">
+                            <input type="text" name="numero_documento" id="numero_documento" class="form-control" required>
                         </div>
                     </div>
 
                     <div class="row">
                         <div class="col-md-6 mb-3">
                             <label class="form-label">Rilasciato da</label>
-                            <input type="text" name="rilasciato_da" id="rilasciato_da" class="form-control" placeholder="es. COMUNE DI ROMA">
+                            <input type="text" name="rilasciato_da" id="rilasciato_da" class="form-control" placeholder="es. COMUNE DI ROMA" required>
                         </div>
                         <div class="col-md-6 mb-3">
                             <label class="form-label">Data Scadenza Documento</label>
-                            <input type="date" name="data_scadenza" id="data_scadenza" class="form-control">
+                            <input type="date" name="data_scadenza" id="data_scadenza" class="form-control" required>
                         </div>
                     </div>
 
@@ -90,24 +97,34 @@
                     <div class="row">
                         <div class="col-md-6 mb-3">
                             <label class="form-label">Email</label>
-                            <input type="email" name="email" id="email" class="form-control">
+                            <input type="email" name="email" id="email" class="form-control" required>
                         </div>
                         <div class="col-md-6 mb-3">
                             <label class="form-label">Cellulare</label>
-                            <input type="text" name="cellulare" id="cellulare" class="form-control">
+                            <input type="text" name="cellulare" id="cellulare" class="form-control" required>
                         </div>
                     </div>
 
                     <div class="row">
-                        <div class="col-md-8 mb-3">
+                        <div class="col-md-6 mb-3">
                             <label class="con-label">Indirizzo Residenza</label>
-                            <input type="text" name="indirizzo" id="indirizzo" class="form-control">
+                            <input type="text" name="indirizzo" id="indirizzo" class="form-control" required>
                         </div>
                         <div class="col-md-4 mb-3">
-                            <label class="form-label">Città</label>
-                            <input type="text" name="citta" id="citta" class="form-control">
+                            <label class="form-label">Comune di Residenza</label>
+                            <div class="position-relative">
+                                <input type="text" name="citta" id="citta" class="form-control" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="suggerimentiCitta" aria-expanded="false" required>
+                                <div id="suggerimentiCitta" class="list-group position-absolute start-0 top-100 w-100 overflow-auto shadow d-none" role="listbox" style="z-index: 1065; max-height: 15rem;"></div>
+                            </div>
+                        </div>
+                        <div class="col-md-2 mb-3">
+                            <label class="form-label">Provincia</label>
+                            <input type="text" name="provincia_residenza" id="provincia_residenza" class="form-control" maxlength="2" required>
                         </div>
                     </div>
+                    <small id="comuniAutocompleteStatus" class="form-text text-muted d-block mb-3" role="status">
+                        Inizia a scrivere un comune italiano per completare la provincia.
+                    </small>
 
                     <div class="mb-3">
                         <label class="form-label">Note</label>

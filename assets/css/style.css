@@ -32,6 +32,7 @@ body {
 
 #calendar {
     min-height: auto; /* Rimuove lo spazio bianco inutile sotto il calendario */
+    scroll-margin-top: 85px;
 }
 
 .card-header {
@@ -224,6 +225,95 @@ body {
 .modal-backdrop + .modal-backdrop {
     z-index: 1060 !important;
     background-color: rgba(0, 0, 0, 0.4); /* Sfondo leggermente scuro per staccare i livelli */
+}
+
+@media (max-width: 767.98px) {
+    #gestioneOspitiModal .modal-dialog {
+        width: calc(100% - 0.5rem);
+        max-width: none;
+        height: calc(100% - 0.5rem);
+        margin: 0.25rem auto;
+    }
+
+    #gestioneOspitiModal .modal-content {
+        height: 100%;
+    }
+
+    #gestioneOspitiModal .modal-body {
+        overflow-x: hidden;
+        padding: 0.75rem;
+    }
+
+    #gestioneOspitiModal .table-responsive {
+        overflow: visible;
+    }
+
+    #gestioneOspitiModal #tabellaOspiti {
+        display: block;
+        width: 100%;
+        margin-bottom: 0;
+    }
+
+    #gestioneOspitiModal #tabellaOspiti thead {
+        display: none;
+    }
+
+    #gestioneOspitiModal #tabellaOspiti tbody {
+        display: grid;
+        gap: 0.75rem;
+    }
+
+    #gestioneOspitiModal #tabellaOspiti tbody tr {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.5rem;
+        padding: 0.75rem;
+        border: 1px solid #dee2e6;
+        border-radius: 0.5rem;
+        background-color: #fff;
+    }
+
+    #gestioneOspitiModal #tabellaOspiti tbody td {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        border: 0;
+        padding: 0.15rem;
+        overflow-wrap: anywhere;
+        text-align: left !important;
+    }
+
+    #gestioneOspitiModal #tabellaOspiti tbody td::before {
+        content: attr(data-label);
+        margin-bottom: 0.1rem;
+        color: #6c757d;
+        font-size: 0.7rem;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        text-transform: uppercase;
+    }
+
+    #gestioneOspitiModal #tabellaOspiti tbody td[colspan] {
+        grid-column: 1 / -1;
+    }
+
+    #gestioneOspitiModal #tabellaOspiti tbody .ospiti-actions {
+        grid-column: 1 / -1;
+        flex-direction: row;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 0.5rem;
+    }
+
+    #gestioneOspitiModal #tabellaOspiti tbody .ospiti-actions::before {
+        margin: 0 auto 0 0;
+    }
+
+    #gestioneOspitiModal #tabellaOspiti tbody .ospiti-actions .btn {
+        min-width: 2.5rem;
+        min-height: 2.5rem;
+        margin: 0;
+    }
 }
 
 /* 4. RESPONSIVE PER MOBILE (Sotto 992px) */

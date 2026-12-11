@@ -1,10 +1,17 @@
 <?php
 // php/strutture/salva_struttura.php
 header('Content-Type: application/json');
-require_once $_SERVER['DOCUMENT_ROOT'] . '/php/config/db.php';
+require_once __DIR__ . '/../config/auth.php';
+$utente = guestmaster_require_api_user();
+guestmaster_require_admin($utente);
+$amministratoreId = guestmaster_tenant_id($utente);
 
 try {
     $input = json_decode(file_get_contents('php://input'), true);
+    if (!is_array($input)) {
+        $input = [];
+    }
+    guestmaster_require_csrf($input['csrf_token'] ?? null);
 
     if (!$input || empty($input['nome'])) {
         throw new Exception("Il nome della struttura è obbligatorio.");
@@ -14,14 +21,17 @@ try {
     $citta = trim($input['citta'] ?? '');
     $cin = trim($input['codice_cin'] ?? '');
     $id = $input['id'] ?? null;
+    if (!empty($id)) {
+        guestmaster_require_owned_structure($id, $utente);
+    }
 
     // Iniziamo la transazione esplicita
     $pdo->beginTransaction();
 
     // 1. CONTROLLO UNICITÀ CIN (Se non è vuoto)
     if (!empty($cin)) {
-        $sqlCin = "SELECT id FROM strutture WHERE codice_cin = :cin";
-        $paramsCin = [':cin' => $cin];
+        $sqlCin = "SELECT id FROM strutture WHERE amministratore_id = :amministratore_id AND codice_cin = :cin";
+        $paramsCin = [':cin' => $cin, ':amministratore_id' => $amministratoreId];
 
         if (!empty($id)) {
             $sqlCin .= " AND id != :id";
@@ -38,8 +48,8 @@ try {
 
     // 2. CONTROLLO DUPLICATO NOME + CITTA (Evita omonimie nella stessa località)
     if (!empty($citta)) {
-        $sqlDup = "SELECT id FROM strutture WHERE LOWER(nome) = LOWER(:nome) AND LOWER(citta) = LOWER(:citta)";
-        $paramsDup = [':nome' => $nome, ':citta' => $citta];
+        $sqlDup = "SELECT id FROM strutture WHERE amministratore_id = :amministratore_id AND LOWER(nome) = LOWER(:nome) AND LOWER(citta) = LOWER(:citta)";
+        $paramsDup = [':nome' => $nome, ':citta' => $citta, ':amministratore_id' => $amministratoreId];
 
         if (!empty($id)) {
             $sqlDup .= " AND id != :id";
@@ -66,7 +76,7 @@ try {
                     codice_cir = :codice_cir, 
                     modalita_ocr = :modalita_ocr, 
                     api_key_ocr = :api_key_ocr 
-                WHERE id = :id";
+                WHERE id = :id AND amministratore_id = :amministratore_id";
         
         $stmt = $pdo->prepare($sql);
         $stmt->execute([
@@ -79,7 +89,8 @@ try {
             ':codice_cin'   => !empty($cin) ? $cin : null,
             ':codice_cir'   => $input['codice_cir'] ?? null,
             ':modalita_ocr' => $input['modalita_ocr'] ?? 'mock',
-            ':api_key_ocr'  => $input['api_key_ocr'] ?? null
+            ':api_key_ocr'  => $input['api_key_ocr'] ?? null,
+            ':amministratore_id' => $amministratoreId
         ]);
         
         $strutturaId = $id;
@@ -87,12 +98,12 @@ try {
     } else {
         // INSERT Nuova Struttura
         $sql = "INSERT INTO strutture (
-                    nome, indirizzo, citta, provincia, cap, 
+                    amministratore_id, nome, indirizzo, citta, provincia, cap,
                     codice_cin, codice_cir, modalita_ocr, api_key_ocr
                 ) VALUES (
-                    :nome, :indirizzo, :citta, :provincia, :cap, 
+                    :amministratore_id, :nome, :indirizzo, :citta, :provincia, :cap,
                     :codice_cin, :codice_cir, :modalita_ocr, :api_key_ocr
-                ) RETURNING id";
+                )";
         
         $stmt = $pdo->prepare($sql);
         $stmt->execute([
@@ -104,10 +115,11 @@ try {
             ':codice_cin'   => !empty($cin) ? $cin : null,
             ':codice_cir'   => $input['codice_cir'] ?? null,
             ':modalita_ocr' => $input['modalita_ocr'] ?? 'mock',
-            ':api_key_ocr'  => $input['api_key_ocr'] ?? null
+            ':api_key_ocr'  => $input['api_key_ocr'] ?? null,
+            ':amministratore_id' => $amministratoreId
         ]);
         
-        $strutturaId = $stmt->fetchColumn();
+        $strutturaId = $pdo->lastInsertId();
         $message = "Struttura creata con successo!";
     }
 

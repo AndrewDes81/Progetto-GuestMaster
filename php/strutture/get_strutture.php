@@ -1,16 +1,25 @@
 <?php
 // php/strutture/get_strutture.php
 header('Content-Type: application/json');
-require_once $_SERVER['DOCUMENT_ROOT'] . '/php/config/db.php';
+require_once __DIR__ . '/../config/auth.php';
+$utente = guestmaster_require_api_user();
+$amministratoreId = guestmaster_tenant_id($utente);
 
 try {
-    // Recupera tutte le strutture
-    $stmt = $pdo->query("SELECT * FROM strutture ORDER BY nome ASC");
+    $selectStrutture = $utente['ruolo'] === 'amministratore'
+        ? 'SELECT * FROM strutture WHERE amministratore_id = :amministratore_id ORDER BY nome ASC'
+        : 'SELECT id, nome, indirizzo, citta, provincia, cap, codice_cin, codice_cir
+           FROM strutture WHERE amministratore_id = :amministratore_id ORDER BY nome ASC';
+    $stmt = $pdo->prepare($selectStrutture);
+    $stmt->execute([':amministratore_id' => $amministratoreId]);
     $strutture = $stmt->fetchAll(PDO::FETCH_ASSOC);
     
-    // Per ogni struttura, recuperiamo le stanze collegate
     foreach ($strutture as &$struttura) {
-        $stmtStanze = $pdo->prepare("SELECT * FROM stanze WHERE struttura_id = :id ORDER BY nome_stanza ASC");
+        $selectStanze = $utente['ruolo'] === 'amministratore'
+            ? 'SELECT * FROM stanze WHERE struttura_id = :id ORDER BY nome_stanza ASC'
+            : 'SELECT id, struttura_id, nome_stanza, tipologia, posti_letto, note
+               FROM stanze WHERE struttura_id = :id ORDER BY nome_stanza ASC';
+        $stmtStanze = $pdo->prepare($selectStanze);
         $stmtStanze->execute([':id' => $struttura['id']]);
         $struttura['stanze'] = $stmtStanze->fetchAll(PDO::FETCH_ASSOC);
     }

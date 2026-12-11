@@ -146,6 +146,16 @@ function calcolaSaldo($costoTotale, $caparra)
  */
 function coloreDaStato($stato)
 {
+    $stato = strtoupper(trim((string)$stato));
+    $stato = str_replace([' ', '-'], ['_', '_'], $stato);
+
+    if ($stato === 'CONFERMATA') {
+        $stato = 'PRENOTATA';
+    }
+    if (in_array($stato, ['SALDO_VERSATO', 'COMPLETATA'], true)) {
+        $stato = $stato === 'COMPLETATA' ? 'CONCLUSA' : 'SALDO_PAGATO';
+    }
+
     $colori = [
         'PRENOTATA' => '#3498db',
         'CAPARRA_VERSATA' => '#f39c12',

@@ -11,23 +11,28 @@
       <div class="modal-body">
         
         <!-- Barra di ricerca o pulsante nuovo ospite interno -->
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <input type="text" id="cercaOspiteInput" class="form-control form-control-sm w-25" placeholder="Cerca ospite...">
-            <button type="button" class="btn btn-sm btn-success" id="btnNuovoOspite">
-                <i class="bi bi-plus-lg"></i> Aggiungi Ospite
-            </button>
+        <div class="row g-2 align-items-center mb-3 guest-toolbar">
+            <div class="col-12 col-sm">
+                <label for="cercaOspiteInput" class="visually-hidden">Cerca ospite</label>
+                <input type="search" id="cercaOspiteInput" class="form-control" placeholder="Cerca nome, email, telefono o CF...">
+            </div>
+            <div class="col-12 col-sm-auto">
+                <button type="button" class="btn btn-success w-100" id="btnNuovoOspite">
+                    <i class="bi bi-plus-lg"></i> Aggiungi Ospite
+                </button>
+            </div>
         </div>
 
         <!-- Tabella Contenitore Ospiti (popolata via JS) -->
         <div class="table-responsive">
-          <table class="table table-hover align-middle">
+          <table id="tabellaOspiti" class="table table-hover align-middle">
             <thead class="table-light">
               <tr>
-                <th>Nome</th>
-                <th>Cognome</th>
-                <th>Email</th>
-                <th>Telefono</th>
-                <th class="text-end">Azioni</th>
+                <th scope="col">Nome</th>
+                <th scope="col">Cognome</th>
+                <th scope="col">Email</th>
+                <th scope="col">Telefono</th>
+                <th scope="col" class="text-end">Azioni</th>
               </tr>
             </thead>
             <tbody id="tabellaOspitiBody">

@@ -1,8 +1,9 @@
 <?php
 // php/ocr_scan.php
 header('Content-Type: application/json');
-session_start();
-require_once 'config/db.php';
+require_once __DIR__ . '/config/auth.php';
+$utente = guestmaster_require_api_user();
+guestmaster_require_csrf();
 
 try {
     $input = json_decode(file_get_contents('php://input'), true);
@@ -12,11 +13,25 @@ try {
         throw new Exception("Nessuna immagine ricevuta.");
     }
 
-    $struttura_id = $_SESSION['struttura_id'] ?? 1;
+    $struttura_id = isset($input['struttura_id']) ? (int)$input['struttura_id'] : 0;
+    if ($struttura_id <= 0) {
+        $stmtPrimaStruttura = $pdo->prepare(
+            'SELECT id FROM strutture WHERE amministratore_id = :amministratore_id ORDER BY id LIMIT 1'
+        );
+        $stmtPrimaStruttura->execute([':amministratore_id' => guestmaster_tenant_id($utente)]);
+        $struttura_id = (int)$stmtPrimaStruttura->fetchColumn();
+    }
+    guestmaster_require_owned_structure($struttura_id, $utente);
 
-    // Recupera la modalità e la chiave API dal database PostgreSQL
-    $stmt = $pdo->prepare("SELECT modalita_ocr, api_key_ocr FROM strutture WHERE id = :id");
-    $stmt->execute([':id' => $struttura_id]);
+    // Recupera la modalità e la chiave API dal database MySQL.
+    $stmt = $pdo->prepare(
+        'SELECT modalita_ocr, api_key_ocr FROM strutture
+         WHERE id = :id AND amministratore_id = :amministratore_id'
+    );
+    $stmt->execute([
+        ':id' => $struttura_id,
+        ':amministratore_id' => guestmaster_tenant_id($utente),
+    ]);
     $config = $stmt->fetch(PDO::FETCH_ASSOC);
 
     $modalita = $config['modalita_ocr'] ?? 'mock';

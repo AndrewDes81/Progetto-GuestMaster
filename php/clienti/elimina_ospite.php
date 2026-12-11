@@ -1,6 +1,8 @@
 <?php
 header('Content-Type: application/json; charset=utf-8');
-require_once $_SERVER['DOCUMENT_ROOT'] . '/php/config/db.php';
+require_once __DIR__ . '/../config/auth.php';
+$utente = guestmaster_require_api_user();
+guestmaster_require_csrf();
 
 try {
     $input = $_POST;
@@ -18,9 +20,18 @@ try {
     }
 
     // Nota: se un cliente ha prenotazioni collegate con ON DELETE RESTRICT, 
-    // PostgreSQL genererà un'eccezione se provi a eliminarlo direttamente.
-    $stmt = $pdo->prepare("DELETE FROM clienti WHERE id = :id");
-    $stmt->execute([':id' => $id]);
+    // Il vincolo ON DELETE RESTRICT impedisce di eliminare clienti con prenotazioni.
+    $stmt = $pdo->prepare(
+        'DELETE FROM clienti WHERE id = :id AND amministratore_id = :amministratore_id'
+    );
+    $stmt->execute([
+        ':id' => $id,
+        ':amministratore_id' => guestmaster_tenant_id($utente),
+    ]);
+
+    if ($stmt->rowCount() === 0) {
+        throw new Exception('Cliente non trovato o non accessibile.');
+    }
 
     echo json_encode([
         'success' => true,

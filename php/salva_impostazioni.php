@@ -1,7 +1,9 @@
 <?php
 // php/salva_impostazioni.php
-session_start();
-require_once 'config/db.php';
+require_once __DIR__ . '/config/auth.php';
+$utente = guestmaster_require_api_user();
+guestmaster_require_admin($utente);
+guestmaster_require_csrf();
 
 header('Content-Type: application/json');
 
@@ -10,7 +12,8 @@ try {
         throw new Exception("Metodo non consentito.");
     }
 
-    $struttura_id = $_SESSION['struttura_id'] ?? 1;
+    $struttura_id = isset($_POST['struttura_id']) ? (int)$_POST['struttura_id'] : 0;
+    guestmaster_require_owned_structure($struttura_id, $utente);
     $modalita_ocr = $_POST['modalita_ocr'] ?? 'mock';
     $api_key_ocr = trim($_POST['api_key_ocr'] ?? '');
 
@@ -18,12 +21,13 @@ try {
         UPDATE strutture 
         SET modalita_ocr = :modalita_ocr, 
             api_key_ocr = :api_key_ocr 
-        WHERE id = :id
+        WHERE id = :id AND amministratore_id = :amministratore_id
     ");
     $stmt->execute([
         ':modalita_ocr' => $modalita_ocr,
         ':api_key_ocr'  => $api_key_ocr,
-        ':id'           => $struttura_id
+        ':id'           => $struttura_id,
+        ':amministratore_id' => guestmaster_tenant_id($utente),
     ]);
 
     echo json_encode([

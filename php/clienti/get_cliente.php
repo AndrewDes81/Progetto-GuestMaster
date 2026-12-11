@@ -1,6 +1,7 @@
 <?php
 header('Content-Type: application/json; charset=utf-8');
-require_once $_SERVER['DOCUMENT_ROOT'] . '/php/config/db.php';
+require_once __DIR__ . '/../config/auth.php';
+$utente = guestmaster_require_api_user();
 
 $id = isset($_GET['id']) ? intval($_GET['id']) : 0;
 
@@ -9,8 +10,8 @@ try {
         throw new Exception("ID cliente non valido.");
     }
 
-    $stmt = $pdo->prepare("SELECT * FROM clienti WHERE id = :id");
-    $stmt->execute([':id' => $id]);
+    $stmt = $pdo->prepare('SELECT * FROM clienti WHERE id = :id AND amministratore_id = :amministratore_id');
+    $stmt->execute([':id' => $id, ':amministratore_id' => guestmaster_tenant_id($utente)]);
     $cliente = $stmt->fetch(PDO::FETCH_ASSOC);
 
     if (!$cliente) {

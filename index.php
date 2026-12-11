@@ -1,18 +1,32 @@
 <?php
 // index.php
-require_once 'php/config/db.php';
+require_once __DIR__ . '/php/config/auth.php';
+$utenteCorrente = guestmaster_current_user();
+if (!$utenteCorrente) {
+    header('Location: login.php');
+    exit;
+}
+$isAmministratore = $utenteCorrente['ruolo'] === 'amministratore';
+$amministratoreId = guestmaster_tenant_id($utenteCorrente);
 require_once 'includes/statistiche.php';
 
 $strutturaSelezionata = isset($_GET['struttura_id']) ? $_GET['struttura_id'] : 'all';
 $listaStrutture = [];
 
 try {
-    // Eseguiamo la query e forziamo il recupero dei dati
-    $stmtStrutture = $pdo->query("SELECT id, nome FROM strutture ORDER BY nome ASC");
+    $stmtStrutture = $pdo->prepare(
+        'SELECT id, nome FROM strutture WHERE amministratore_id = :amministratore_id ORDER BY nome ASC'
+    );
+    $stmtStrutture->execute([':amministratore_id' => $amministratoreId]);
     $listaStrutture = $stmtStrutture->fetchAll(PDO::FETCH_ASSOC);
-} catch (Exception $e) {
-    // Se c'è un errore nella query, lo stampiamo a schermo per capire cos'è
-    echo "<div style='color: red; padding: 10px; background: #ffe6e6;'>Errore database: " . $e->getMessage() . "</div>";
+    $idsStruttureUtente = array_map('intval', array_column($listaStrutture, 'id'));
+    if ($strutturaSelezionata !== 'all' && !in_array((int)$strutturaSelezionata, $idsStruttureUtente, true)) {
+        $strutturaSelezionata = 'all';
+    }
+} catch (PDOException $e) {
+    error_log('Unable to load tenant structures: ' . $e->getMessage());
+    http_response_code(500);
+    exit('Impossibile caricare le strutture.');
 }
 ?>
 
@@ -22,6 +36,7 @@ try {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="<?= htmlspecialchars(guestmaster_csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
     <title>🔑 GuestMaster – Property & Reservation Manager</title>
 
     <!-- Bootstrap CSS & Icons -->
@@ -29,12 +44,12 @@ try {
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 
     <!-- CSS Esterno Principale -->
-    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="assets/css/style.css?v=<?= filemtime(__DIR__ . '/assets/css/style.css') ?>">
     <!-- CSS calendario -->
     <link rel="stylesheet" href="assets/css/calendario.css">
 </head>
 
-<body>
+<body data-role="<?= $isAmministratore ? 'amministratore' : 'dipendente' ?>">
 
     <!-- 1. TOP NAVBAR A TUTTA LARGHEZZA IN CIMA -->
     <header class="top-navbar d-flex align-items-center justify-content-between shadow-sm px-3">
@@ -60,9 +75,10 @@ try {
                 <i class="bi bi-bell fs-6"></i>
             </button>
 
-            <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold small shadow-sm" style="width: 36px; height: 36px; min-width: 36px; background-color: #B7C5CF; color: #29577B !important;">
-                GM
-            </div>
+            <span class="small fw-semibold text-white d-none d-sm-inline"><?= htmlspecialchars($utenteCorrente['nome'], ENT_QUOTES, 'UTF-8') ?></span>
+            <form id="formLogout" class="m-0">
+                <button class="btn btn-outline-light btn-sm" type="submit">Esci</button>
+            </form>
         </div>
     </header>
 
@@ -112,11 +128,13 @@ try {
                                 <i class="bi bi-calendar-plus-fill"></i> Nuova Prenotazione
                             </a>
                         </li>
+                        <?php if ($isAmministratore): ?>
                         <li class="nav-item">
                             <a href="#" class="nav-link py-1 text-primary small" data-bs-toggle="modal" data-bs-target="#strutturaModal">
                                 <i class="bi bi-house-door-fill"></i> Nuova Struttura
                             </a>
                         </li>
+                        <?php endif; ?>
                     </ul>
                 </div>
             </li>
@@ -125,7 +143,7 @@ try {
                 <span class="px-3 text-uppercase text-muted fw-bold" style="font-size: 0.65rem; letter-spacing: 0.5px;">Gestione</span>
             </li>
             <li class="nav-item mt-1">
-                <a href="#" class="nav-link">
+                <a href="#calendar" class="nav-link" id="navPrenotazioni">
                     <i class="bi bi-calendar-check"></i>
                     <span>Prenotazioni</span>
                 </a>
@@ -143,8 +161,17 @@ try {
                     <span>Ospiti</span>
                 </a>
             </li>
+            <?php if ($isAmministratore): ?>
+            <li class="nav-item">
+                <a href="#" class="nav-link" data-bs-toggle="modal" data-bs-target="#utentiModal">
+                    <i class="bi bi-person-gear"></i>
+                    <span>Utenze dipendenti</span>
+                </a>
+            </li>
+            <?php endif; ?>
         </ul>
 
+        <?php if ($isAmministratore): ?>
         <hr class="my-3 text-muted">
 
         <ul class="nav flex-column">
@@ -155,6 +182,7 @@ try {
                 </a>
             </li>
         </ul>
+        <?php endif; ?>
     </aside>
 
     <!-- Overlay scuro per mobile -->
@@ -167,11 +195,12 @@ try {
             <!-- RIGA SUPERIORE: INCASSI + SELETTORE STRUTTURA -->
             <div class="row align-items-center g-2 g-md-3 mb-3">
                 <!-- Incassi Mese -->
+                <?php if ($isAmministratore): ?>
                 <div class="col-6 col-md-3" style="max-width: 220px;">
                     <div class="card shadow-sm border-0 py-2 px-3 bg-white h-100">
                         <span class="text-muted small fw-semibold text-uppercase" style="font-size: 0.65rem;">Incassi Mese</span>
                         <h5 class="fw-bold mb-0 mt-1" style="color: #29577B;">
-                            € <?= isset($totaleMeseIncassato) ? number_format($totaleMeseIncassato, 2, ',', '.') : '0,00' ?>
+                            <?= $statisticheDisponibili ? '€ ' . number_format($totaleMeseIncassato, 2, ',', '.') : 'N/D' ?>
                         </h5>
                     </div>
                 </div>
@@ -181,10 +210,11 @@ try {
                     <div class="card shadow-sm border-0 py-2 px-3 bg-white h-100">
                         <span class="text-muted small fw-semibold text-uppercase" style="font-size: 0.65rem;">Incassi Anno</span>
                         <h5 class="fw-bold mb-0 mt-1" style="color: #29577B;">
-                            € <?= isset($totaleAnnoIncassato) ? number_format($totaleAnnoIncassato, 2, ',', '.') : '0,00' ?>
+                            <?= $statisticheDisponibili ? '€ ' . number_format($totaleAnnoIncassato, 2, ',', '.') : 'N/D' ?>
                         </h5>
                     </div>
                 </div>
+                    <?php endif; ?>
 
                 <!-- Selettore Struttura Attiva Dinamico da DB -->
                 <div class="col-12 col-md-6 col-lg-4 ms-auto">
@@ -279,26 +309,39 @@ try {
     if (file_exists('includes/modals/modal_prenotazione.php')) { include 'includes/modals/modal_prenotazione.php'; }
     if (file_exists('includes/modals/modal_dettaglio.php')) { include 'includes/modals/modal_dettaglio.php'; }
     if (file_exists('includes/modals/modal_cerca_cliente.php')) { include 'includes/modals/modal_cerca_cliente.php'; }
-    if (file_exists('includes/modals/modal_impostazioni.php')) { include 'includes/modals/modal_impostazioni.php'; }
-    if (file_exists('includes/modals/modal_strutture.php')) { include 'includes/modals/modal_strutture.php'; }
+    if ($isAmministratore && file_exists('includes/modals/modal_impostazioni.php')) { include 'includes/modals/modal_impostazioni.php'; }
+    if ($isAmministratore && file_exists('includes/modals/modal_strutture.php')) { include 'includes/modals/modal_strutture.php'; }
     if (file_exists('includes/modals/modal_gestione_strutture.php')) { include 'includes/modals/modal_gestione_strutture.php'; }
     if (file_exists('includes/modals/modal_gestione_ospiti.php')) { include 'includes/modals/modal_gestione_ospiti.php'; }
+    if ($isAmministratore && file_exists('includes/modals/modal_utenti.php')) { include 'includes/modals/modal_utenti.php'; }
     ?>
 
     <!-- Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="assets/js/clienti.js"></script>
-    <script src="assets/js/cerca_cliente.js"></script>
-    <script src="assets/js/prenotazioni.js"></script>
-    <script src="assets/js/calendario.js"></script>
-    <script src="assets/js/strutture.js"></script>
-    <script src="assets/js/ospiti.js"></script>
+    <script src="assets/js/clienti.js?v=<?= filemtime(__DIR__ . '/assets/js/clienti.js') ?>"></script>
+    <script src="assets/js/cerca_cliente.js?v=<?= filemtime(__DIR__ . '/assets/js/cerca_cliente.js') ?>"></script>
+    <script src="assets/js/prenotazioni.js?v=<?= filemtime(__DIR__ . '/assets/js/prenotazioni.js') ?>"></script>
+    <script src="assets/js/calendario.js?v=<?= filemtime(__DIR__ . '/assets/js/calendario.js') ?>"></script>
+    <script src="assets/js/strutture.js?v=<?= filemtime(__DIR__ . '/assets/js/strutture.js') ?>"></script>
+    <script src="assets/js/ospiti.js?v=<?= filemtime(__DIR__ . '/assets/js/ospiti.js') ?>"></script>
+    <?php if ($isAmministratore): ?><script src="assets/js/utenti.js?v=<?= filemtime(__DIR__ . '/assets/js/utenti.js') ?>"></script><?php endif; ?>
 
     <script>
+        const tokenLogout = document.querySelector('meta[name="csrf-token"]')?.content || '';
+        document.getElementById('formLogout')?.addEventListener('submit', async event => {
+            event.preventDefault();
+            const response = await fetch('php/auth/logout.php', {
+                method: 'POST',
+                headers: { 'X-CSRF-Token': tokenLogout }
+            });
+            if (response.ok) window.location.href = 'login.php';
+        });
+
         const sidebar = document.getElementById('sidebarMenu');
         const backdrop = document.getElementById('sidebarBackdrop');
         const toggleBtn = document.getElementById('sidebarToggle');
         const closeBtn = document.getElementById('sidebarCloseBtn');
+        const navPrenotazioni = document.getElementById('navPrenotazioni');
 
         function toggleSidebar() {
             sidebar.classList.toggle('show');
@@ -308,6 +351,11 @@ try {
         toggleBtn?.addEventListener('click', toggleSidebar);
         backdrop?.addEventListener('click', toggleSidebar);
         closeBtn?.addEventListener('click', toggleSidebar);
+        navPrenotazioni?.addEventListener('click', () => {
+            if (window.matchMedia('(max-width: 991.98px)').matches && sidebar?.classList.contains('show')) {
+                toggleSidebar();
+            }
+        });
     </script>
 </body>
 

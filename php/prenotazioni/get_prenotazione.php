@@ -1,8 +1,10 @@
 <?php
 header('Content-Type: application/json; charset=utf-8');
 
-// Includi il file di connessione al database PostgreSQL (correggi il percorso se necessario, es. '../../db.php')
-require_once '../../db.php'; 
+// Correggiamo il percorso per includere il file di configurazione corretto
+require_once __DIR__ . '/../config/auth.php';
+require_once __DIR__ . '/regole_pagamento.php';
+$utente = guestmaster_require_api_user();
 
 try {
     $id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
@@ -10,26 +12,64 @@ try {
         throw new Exception('ID prenotazione non valido.');
     }
 
-    // 1. Cerchiamo la prenotazione nel database PostgreSQL
-    $sqlP = "SELECT * FROM prenotazioni WHERE id = :id";
+    $importi = $utente['ruolo'] === 'amministratore'
+        ? ', p.prezzo_totale AS costo_totale, p.caparra, p.saldo_versato, p.saldo'
+        : '';
+    $sqlP = "SELECT p.id, p.cliente_id, p.stanza_id, s.struttura_id,
+                    s.nome_stanza, st.nome AS struttura_nome,
+                    st.indirizzo AS struttura_indirizzo, st.citta AS struttura_citta,
+                    p.data_arrivo AS dal, p.data_partenza AS al,
+                    p.numero_ospiti $importi, p.stato, p.note,
+                    c.id AS cliente_dati_id, c.nome AS cliente_nome,
+                    c.cognome AS cliente_cognome, c.codice_fiscale AS cliente_codice_fiscale,
+                    c.cellulare AS cliente_cellulare, c.email AS cliente_email,
+                    c.indirizzo AS cliente_indirizzo, c.citta AS cliente_citta
+             FROM prenotazioni p
+             JOIN stanze s ON s.id = p.stanza_id
+             JOIN strutture st ON st.id = s.struttura_id
+             LEFT JOIN clienti c ON c.id = p.cliente_id
+                                  AND c.amministratore_id = :client_admin_id
+             WHERE p.id = :id AND st.amministratore_id = :structure_admin_id";
     $stmtP = $pdo->prepare($sqlP);
-    $stmtP->execute(['id' => $id]);
+    $tenantId = guestmaster_tenant_id($utente);
+    $stmtP->execute([
+        'id' => $id,
+        'client_admin_id' => $tenantId,
+        'structure_admin_id' => $tenantId,
+    ]);
     $prenotazioneTrovata = $stmtP->fetch(PDO::FETCH_ASSOC);
 
     if (!$prenotazioneTrovata) {
         throw new Exception('Prenotazione non trovata.');
     }
+    $prenotazioneTrovata['stato'] = normalizzaStatoPrenotazione($prenotazioneTrovata['stato']);
 
-    // 2. Cerchiamo i dati del cliente associato (usando clienti_id dalla prenotazione)
     $clienteTrovato = null;
-    if (!empty($prenotazioneTrovata['clienti_id'])) {
-        $sqlC = "SELECT id, nome, cognome, codice_fiscale, cellulare, email FROM clienti WHERE id = :cliente_id";
-        $stmtC = $pdo->prepare($sqlC);
-        $stmtC->execute(['cliente_id' => $prenotazioneTrovata['clienti_id']]);
-        $clienteTrovato = $stmtC->fetch(PDO::FETCH_ASSOC);
+    if ($prenotazioneTrovata['cliente_dati_id'] !== null) {
+        $clienteTrovato = [
+            'id' => $prenotazioneTrovata['cliente_dati_id'],
+            'nome' => $prenotazioneTrovata['cliente_nome'],
+            'cognome' => $prenotazioneTrovata['cliente_cognome'],
+            'codice_fiscale' => $prenotazioneTrovata['cliente_codice_fiscale'],
+            'cellulare' => $prenotazioneTrovata['cliente_cellulare'],
+            'email' => $prenotazioneTrovata['cliente_email'],
+            'indirizzo' => $prenotazioneTrovata['cliente_indirizzo'],
+            'citta' => $prenotazioneTrovata['cliente_citta'],
+        ];
     }
 
-    // Restituiamo il JSON pulito al frontend (identico a prima, ma preso da DB)
+    unset(
+        $prenotazioneTrovata['cliente_dati_id'],
+        $prenotazioneTrovata['cliente_nome'],
+        $prenotazioneTrovata['cliente_cognome'],
+        $prenotazioneTrovata['cliente_codice_fiscale'],
+        $prenotazioneTrovata['cliente_cellulare'],
+        $prenotazioneTrovata['cliente_email'],
+        $prenotazioneTrovata['cliente_indirizzo'],
+        $prenotazioneTrovata['cliente_citta']
+    );
+
+    // Restituiamo il JSON pulito al frontend
     echo json_encode([
         'success' => true,
         'prenotazione' => $prenotazioneTrovata,
