@@ -7,6 +7,7 @@ docker-data/
 # File sensibili / credenziali
 .env
 php/config/db.local.php
+php/config/mail.local.php
 /vendor/
 
 # MA MANTIENI IL DB INIT (non deve essere ignorato):

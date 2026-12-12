@@ -18,24 +18,41 @@ if (!$autoloadLoaded) {
 
 function guestmaster_password_reset_mail_config()
 {
-    $readConfig = static function ($name, $default = '') {
+    $localConfigPath = __DIR__ . '/mail.local.php';
+    $localConfig = [];
+    if (is_file($localConfigPath)) {
+        $loadedConfig = require $localConfigPath;
+        if (!is_array($loadedConfig)) {
+            error_log('Local mail configuration file must return an array.');
+            throw new RuntimeException('Il file di configurazione email non è valido.');
+        }
+        $localConfig = $loadedConfig;
+    }
+
+    $readConfig = static function ($name, $localKey, $default = '') use ($localConfig) {
         $value = getenv($name);
         if ($value !== false && $value !== '') {
             return $value;
         }
 
-        return $_SERVER[$name] ?? $_ENV[$name] ?? $default;
+        foreach ([$_SERVER[$name] ?? null, $_ENV[$name] ?? null] as $value) {
+            if ((is_string($value) || is_int($value)) && (string)$value !== '') {
+                return $value;
+            }
+        }
+
+        return $localConfig[$localKey] ?? $default;
     };
 
     $config = [
-        'base_url' => rtrim((string)$readConfig('APP_BASE_URL'), '/'),
-        'host' => trim((string)$readConfig('MAIL_HOST')),
-        'port' => filter_var($readConfig('MAIL_PORT', '587'), FILTER_VALIDATE_INT),
-        'username' => (string)$readConfig('MAIL_USERNAME'),
-        'password' => (string)$readConfig('MAIL_PASSWORD'),
-        'encryption' => strtolower(trim((string)$readConfig('MAIL_ENCRYPTION', 'tls'))),
-        'from_address' => trim((string)$readConfig('MAIL_FROM_ADDRESS')),
-        'from_name' => trim((string)$readConfig('MAIL_FROM_NAME', 'GuestMaster')),
+        'base_url' => rtrim((string)$readConfig('APP_BASE_URL', 'base_url'), '/'),
+        'host' => trim((string)$readConfig('MAIL_HOST', 'host')),
+        'port' => filter_var($readConfig('MAIL_PORT', 'port', '587'), FILTER_VALIDATE_INT),
+        'username' => (string)$readConfig('MAIL_USERNAME', 'username'),
+        'password' => (string)$readConfig('MAIL_PASSWORD', 'password'),
+        'encryption' => strtolower(trim((string)$readConfig('MAIL_ENCRYPTION', 'encryption', 'tls'))),
+        'from_address' => trim((string)$readConfig('MAIL_FROM_ADDRESS', 'from_address')),
+        'from_name' => trim((string)$readConfig('MAIL_FROM_NAME', 'from_name', 'GuestMaster')),
     ];
 
     $baseUrlParts = parse_url($config['base_url']);
