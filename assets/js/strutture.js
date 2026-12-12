@@ -2,6 +2,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const isAmministratore = document.body.dataset.role === 'amministratore';
     const strutturaModalEl = document.getElementById('strutturaModal');
     const modalGestioneStrutture = document.getElementById('gestioneStruttureModal');
+    const pulsanteNuovaStruttura = document.getElementById('btnNuovaStruttura');
     const inputCercaCard = document.getElementById('inputCercaStrutturaCard');
     const grigliaCard = document.getElementById('grigliaCardStrutture');
     const formStruttura = document.getElementById('formStruttura');
@@ -81,6 +82,16 @@ document.addEventListener('DOMContentLoaded', function () {
             if (inputCercaCard) inputCercaCard.value = '';
             caricaListaStrutture();
             renderizzaCardStrutture(window.struttureData || []);
+        });
+    }
+
+    if (pulsanteNuovaStruttura && modalGestioneStrutture && strutturaModalEl) {
+        pulsanteNuovaStruttura.addEventListener('click', function () {
+            modalGestioneStrutture.addEventListener('hidden.bs.modal', function apriNuovaStruttura() {
+                bootstrap.Modal.getOrCreateInstance(strutturaModalEl).show();
+            }, { once: true });
+
+            bootstrap.Modal.getOrCreateInstance(modalGestioneStrutture).hide();
         });
     }
 
@@ -266,7 +277,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-    // 8. Gestione del cambio della struttura attiva globale (Header Index)
+    // 8. Gestione del filtro globale della struttura attiva nel calendario
     // Ascoltatore sicuro per il selettore globale della struttura attiva
     document.addEventListener('change', function (e) {
         if (e.target && e.target.id === 'selectStrutturaGlobal') {

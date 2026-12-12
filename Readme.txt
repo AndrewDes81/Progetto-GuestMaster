@@ -48,3 +48,9 @@ andreadesantis.da@gmail.com  -- Elettronica1
 *********** Utentenza dipendenti
 andrew.des1981@gmail.com  --- Cambiala01!@
 -----------------------------------------------------
+
+12/12/2026 
+creata nuova casella mail Aruba
+info@desantisandrea.it
+Elettronica1!
+

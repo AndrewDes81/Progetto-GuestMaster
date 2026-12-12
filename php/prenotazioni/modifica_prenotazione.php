@@ -36,12 +36,26 @@ try {
     validaDateSoggiornoPrenotazione($dal, $al);
 
     $isAmministratore = $utente['ruolo'] === 'amministratore';
-    $costo = $isAmministratore
-        ? ($input['prezzo_totale'] ?? $input['costo_totale'] ?? $input['costoTotale'] ?? $current['prezzo_totale'])
-        : $current['prezzo_totale'];
+    if ($isAmministratore && array_key_exists('prezzo_listino', $input)) {
+        $prezzoListino = $input['prezzo_listino'];
+        $scontoValore = $input['sconto_percentuale'] ?? $current['sconto_percentuale'] ?? 0;
+    } elseif ($isAmministratore && (
+        array_key_exists('prezzo_totale', $input)
+        || array_key_exists('costo_totale', $input)
+        || array_key_exists('costoTotale', $input)
+    )) {
+        $prezzoListino = $input['prezzo_totale'] ?? $input['costo_totale'] ?? $input['costoTotale'];
+        $scontoValore = $input['sconto_percentuale'] ?? 0;
+    } else {
+        $prezzoListino = $current['prezzo_listino'] ?? $current['prezzo_totale'];
+        $scontoValore = $current['sconto_percentuale'] ?? 0;
+    }
+
+    $prezzoListinoCentesimi = prenotazioneImportoInCentesimi($prezzoListino, 'prezzo di listino');
+    $scontoPuntiBase = prenotazioneScontoInPuntiBase($scontoValore);
+    $costoCentesimi = prenotazioneTotaleScontatoInCentesimi($prezzoListinoCentesimi, $scontoPuntiBase);
     $caparra = $isAmministratore ? ($input['caparra'] ?? $current['caparra']) : $current['caparra'];
     $saldoVersato = $isAmministratore ? ($input['saldo_versato'] ?? $current['saldo_versato']) : $current['saldo_versato'];
-    $costoCentesimi = prenotazioneImportoInCentesimi($costo, 'totale');
     $caparraCentesimi = prenotazioneImportoInCentesimi($caparra, 'caparra', true);
     $saldoVersatoCentesimi = prenotazioneImportoInCentesimi($saldoVersato, 'saldo versato', true);
     $stato = validaStatoPagamentoPrenotazione(
@@ -79,6 +93,8 @@ try {
              data_arrivo = :dal,
              data_partenza = :al,
              numero_ospiti = :numero_ospiti,
+             prezzo_listino = :prezzo_listino,
+             sconto_percentuale = :sconto_percentuale,
              prezzo_totale = :costo,
              caparra = :caparra,
              saldo_versato = :saldo_versato,
@@ -92,6 +108,8 @@ try {
         ':dal' => $dal,
         ':al' => $al,
         ':numero_ospiti' => $numeroOspiti,
+        ':prezzo_listino' => prenotazioneImportoDaCentesimi($prezzoListinoCentesimi),
+        ':sconto_percentuale' => number_format($scontoPuntiBase / 100, 2, '.', ''),
         ':costo' => prenotazioneImportoDaCentesimi($costoCentesimi),
         ':caparra' => prenotazioneImportoDaCentesimi($caparraCentesimi),
         ':saldo_versato' => prenotazioneImportoDaCentesimi($saldoVersatoCentesimi),

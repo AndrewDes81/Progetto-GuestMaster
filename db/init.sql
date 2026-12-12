@@ -17,6 +17,18 @@ CREATE TABLE utenti (
         FOREIGN KEY (amministratore_id) REFERENCES utenti (id) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE password_reset_tokens (
+    user_id         INT UNSIGNED NOT NULL,
+    token_hash      CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    created_at      TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    expires_at      TIMESTAMP NOT NULL,
+    PRIMARY KEY (user_id),
+    UNIQUE KEY uq_password_reset_token_hash (token_hash),
+    KEY idx_password_reset_expires_at (expires_at),
+    CONSTRAINT fk_password_reset_user
+        FOREIGN KEY (user_id) REFERENCES utenti (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE strutture (
     id              INT UNSIGNED NOT NULL AUTO_INCREMENT,
     amministratore_id INT UNSIGNED NULL,
@@ -88,6 +100,8 @@ CREATE TABLE prenotazioni (
     data_arrivo     DATE NOT NULL,
     data_partenza   DATE NOT NULL,
     numero_ospiti   INT DEFAULT 1,
+    prezzo_listino  DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    sconto_percentuale DECIMAL(5,2) NOT NULL DEFAULT 0.00,
     prezzo_totale   DECIMAL(10,2) DEFAULT 0.00,
     caparra         DECIMAL(10,2) DEFAULT 0.00,
     saldo_versato   DECIMAL(10,2) NOT NULL DEFAULT 0.00,

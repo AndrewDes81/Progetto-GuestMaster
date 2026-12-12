@@ -98,6 +98,7 @@ $csrfToken = guestmaster_csrf_token();
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Accesso - GuestMaster</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body class="bg-light">
@@ -130,7 +131,10 @@ $csrfToken = guestmaster_csrf_token();
                         </div>
                         <div class="mb-3">
                             <label for="password" class="form-label">Password</label>
-                            <input id="password" name="password" type="password" class="form-control" minlength="12" autocomplete="new-password" required>
+                            <div class="input-group">
+                                <input id="password" name="password" type="password" class="form-control" minlength="12" autocomplete="new-password" required>
+                                <button type="button" class="btn btn-outline-secondary" id="togglePasswordVisibility" aria-controls="password" aria-label="Mostra password" title="Mostra password"><i class="bi bi-eye" id="passwordVisibilityIcon" aria-hidden="true"></i></button>
+                            </div>
                             <div class="form-text">Almeno 12 caratteri.</div>
                         </div>
                         <button class="btn btn-primary w-100" type="submit">Crea account amministratore</button>
@@ -146,14 +150,37 @@ $csrfToken = guestmaster_csrf_token();
                         </div>
                         <div class="mb-4">
                             <label for="password" class="form-label">Password</label>
-                            <input id="password" name="password" type="password" class="form-control" autocomplete="current-password" required>
+                            <div class="input-group">
+                                <input id="password" name="password" type="password" class="form-control" autocomplete="current-password" required>
+                                <button type="button" class="btn btn-outline-secondary" id="togglePasswordVisibility" aria-controls="password" aria-label="Mostra password" title="Mostra password"><i class="bi bi-eye" id="passwordVisibilityIcon" aria-hidden="true"></i></button>
+                            </div>
                         </div>
                         <button class="btn btn-primary w-100" type="submit">Accedi</button>
                     </form>
+                    <div class="text-center mt-3">
+                        <a href="recupera_password.php">Password dimenticata?</a>
+                    </div>
                 <?php endif; ?>
             </div>
         </section>
     </main>
     <script src="assets/js/form-ux.js?v=<?= filemtime(__DIR__ . '/assets/js/form-ux.js') ?>"></script>
+    <script>
+        const campoPassword = document.getElementById('password');
+        const pulsanteVisibilitaPassword = document.getElementById('togglePasswordVisibility');
+        const iconaVisibilitaPassword = document.getElementById('passwordVisibilityIcon');
+
+        if (campoPassword && pulsanteVisibilitaPassword) {
+            pulsanteVisibilitaPassword.addEventListener('click', () => {
+                const mostraPassword = campoPassword.type === 'password';
+                const etichetta = mostraPassword ? 'Nascondi password' : 'Mostra password';
+                campoPassword.type = mostraPassword ? 'text' : 'password';
+                iconaVisibilitaPassword?.classList.toggle('bi-eye', !mostraPassword);
+                iconaVisibilitaPassword?.classList.toggle('bi-eye-slash', mostraPassword);
+                pulsanteVisibilitaPassword.setAttribute('aria-label', etichetta);
+                pulsanteVisibilitaPassword.setAttribute('title', etichetta);
+            });
+        }
+    </script>
 </body>
 </html>

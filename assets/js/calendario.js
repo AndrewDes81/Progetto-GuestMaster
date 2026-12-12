@@ -35,6 +35,13 @@ document.addEventListener('DOMContentLoaded', () => {
     function renderPrenotazione(p, c, selezionabile) {
         const mostraImporti = p.costo_totale !== undefined || p.caparra !== undefined || p.saldo !== undefined;
         const totale = p.costo_totale ?? p.prezzo ?? p.importo ?? '0';
+        const prezzoListino = p.costo_listino ?? totale;
+        const percentualeSconto = Math.max(0, Number.parseFloat(p.sconto_percentuale ?? '0') || 0);
+        const importoSconto = Math.max(
+            0,
+            (Number.parseFloat(prezzoListino) || 0) - (Number.parseFloat(totale) || 0)
+        ).toFixed(2);
+        const percentualeScontoEtichetta = String(percentualeSconto).replace('.', ',');
         const caparra = p.caparra ?? p.acconto ?? '0';
         const saldoVersato = p.saldo_versato ?? '0';
         const saldo = p.saldo ?? '0';
@@ -63,7 +70,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 ${indirizzoStruttura ? `<p class="mb-1"><strong>Indirizzo:</strong> ${indirizzoStruttura}</p>` : ''}
                 <p class="mb-1"><strong>Stanza / Appartamento:</strong> ${datoCliente(p.nome_stanza)}</p>
                 <p class="mb-1"><strong>Stato:</strong> <span class="badge bg-info text-dark">${escapHtml(p.stato)}</span></p>
-                ${mostraImporti ? `<p class="mb-1"><strong>Totale:</strong> € ${escapHtml(totale)}</p>
+                ${mostraImporti ? `${percentualeSconto > 0
+                    ? `<p class="mb-1"><strong>Prezzo listino:</strong> € ${escapHtml(prezzoListino)}</p>
+                       <p class="mb-1"><strong>Sconto (${escapHtml(percentualeScontoEtichetta)}%):</strong> −€ ${escapHtml(importoSconto)}</p>
+                       <p class="mb-1"><strong>Totale dopo sconto:</strong> € ${escapHtml(totale)}</p>`
+                    : `<p class="mb-1"><strong>Totale:</strong> € ${escapHtml(totale)}</p>`}
                 <p class="mb-1"><strong>Caparra:</strong> € ${escapHtml(caparra)}</p>
                 <p class="mb-1"><strong>Saldo versato:</strong> € ${escapHtml(saldoVersato)}</p>
                 <p class="mb-1"><strong>Saldo residuo:</strong> € ${escapHtml(saldo)}</p>` : ''}
@@ -258,6 +269,8 @@ document.addEventListener('DOMContentLoaded', () => {
             // Precompiliamo i campi del form con i dati attuali
             const inputDal = document.getElementById('dataDal');
             const inputAl = document.getElementById('dataAl');
+            const inputCostoListino = document.getElementById('costoListino');
+            const inputScontoPercentuale = document.getElementById('scontoPercentuale');
             const inputCosto = document.getElementById('costoTotale');
             const inputCaparra = document.getElementById('caparra');
             const inputSaldoVersato = document.getElementById('saldoVersato');
@@ -268,6 +281,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (inputDal) inputDal.value = datiPrenotazioneCorrente.dal || datiPrenotazioneCorrente.data_arrivo || '';
             if (inputAl) inputAl.value = datiPrenotazioneCorrente.al || datiPrenotazioneCorrente.data_partenza || '';
+            if (inputCostoListino) {
+                inputCostoListino.value = datiPrenotazioneCorrente.costo_listino
+                    ?? datiPrenotazioneCorrente.costo_totale
+                    ?? datiPrenotazioneCorrente.prezzo
+                    ?? 0;
+            }
+            if (inputScontoPercentuale) inputScontoPercentuale.value = datiPrenotazioneCorrente.sconto_percentuale ?? 0;
             if (inputCosto) inputCosto.value = datiPrenotazioneCorrente.costo_totale ?? datiPrenotazioneCorrente.prezzo ?? 0;
             if (inputCaparra) inputCaparra.value = datiPrenotazioneCorrente.caparra || 0;
             if (inputSaldoVersato) inputSaldoVersato.value = datiPrenotazioneCorrente.saldo_versato || 0;

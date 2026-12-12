@@ -54,8 +54,17 @@ try {
     // 2. GESTIONE PRENOTAZIONE
     // --------------------------------------------------------
     $isAmministratore = $utente['ruolo'] === 'amministratore';
+    $prezzoListinoCentesimi = $isAmministratore
+        ? prenotazioneImportoInCentesimi(
+            $input['prezzo_listino'] ?? $input['prezzo_totale'] ?? 0,
+            'prezzo di listino'
+        )
+        : 0;
+    $scontoPuntiBase = $isAmministratore
+        ? prenotazioneScontoInPuntiBase($input['sconto_percentuale'] ?? 0)
+        : 0;
     $prezzoTotaleCentesimi = $isAmministratore
-        ? prenotazioneImportoInCentesimi($input['prezzo_totale'] ?? 0, 'totale')
+        ? prenotazioneTotaleScontatoInCentesimi($prezzoListinoCentesimi, $scontoPuntiBase)
         : 0;
     $caparraCentesimi = $isAmministratore
         ? prenotazioneImportoInCentesimi($input['caparra'] ?? 0, 'caparra', true)
@@ -83,10 +92,12 @@ try {
 
     $sqlPrenotazione = "INSERT INTO prenotazioni (
         cliente_id, stanza_id, data_arrivo, data_partenza, numero_ospiti,
-        prezzo_totale, caparra, saldo_versato, saldo, stato, note
+        prezzo_listino, sconto_percentuale, prezzo_totale,
+        caparra, saldo_versato, saldo, stato, note
     ) VALUES (
         :cliente_id, :stanza_id, :data_arrivo, :data_partenza, :numero_ospiti,
-        :prezzo_totale, :caparra, :saldo_versato, :saldo, :stato, :note
+        :prezzo_listino, :sconto_percentuale, :prezzo_totale,
+        :caparra, :saldo_versato, :saldo, :stato, :note
     )";
 
     $stmtPren = $pdo->prepare($sqlPrenotazione);
@@ -96,6 +107,8 @@ try {
         ':data_arrivo'   => $dataArrivo,
         ':data_partenza' => $dataPartenza,
         ':numero_ospiti' => $input['numero_ospiti'] ?? 1,
+        ':prezzo_listino' => prenotazioneImportoDaCentesimi($prezzoListinoCentesimi),
+        ':sconto_percentuale' => number_format($scontoPuntiBase / 100, 2, '.', ''),
         ':prezzo_totale' => prenotazioneImportoDaCentesimi($prezzoTotaleCentesimi),
         ':caparra'       => prenotazioneImportoDaCentesimi($caparraCentesimi),
         ':saldo_versato' => prenotazioneImportoDaCentesimi($saldoVersatoCentesimi),

@@ -3,6 +3,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const stanzaSelect = document.getElementById('stanzaId');
     const dataArrivoInput = document.getElementById('dataDal');
     const dataPartenzaInput = document.getElementById('dataAl');
+    const costoListinoInput = document.getElementById('costoListino');
+    const scontoPercentualeInput = document.getElementById('scontoPercentuale');
     const costoTotaleInput = document.getElementById('costoTotale');
     const caparraInput = document.getElementById('caparra');
     const saldoVersatoInput = document.getElementById('saldoVersato');
@@ -54,9 +56,26 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // Funzione di calcolo del costo totale
+    function calcolaTotaleScontato() {
+        if (!costoListinoInput || !scontoPercentualeInput || !costoTotaleInput) return;
+
+        const prezzoListinoCentesimi = Math.round((parseFloat(costoListinoInput.value) || 0) * 100);
+        const sconto = scontoPercentualeInput.value === '' ? 0 : parseFloat(scontoPercentualeInput.value);
+        if (!Number.isFinite(sconto) || sconto < 0 || sconto > 100) {
+            costoTotaleInput.value = '';
+            calcolaSaldo();
+            return;
+        }
+
+        const scontoPuntiBase = Math.round(sconto * 100);
+        const totaleScontatoCentesimi = Math.round(prezzoListinoCentesimi * (10000 - scontoPuntiBase) / 10000);
+        costoTotaleInput.value = (totaleScontatoCentesimi / 100).toFixed(2);
+        calcolaSaldo();
+    }
+
+    // Calcola il prezzo di listino in base alle notti e applica lo sconto.
     function calcolaCostoTotale() {
-        if (!stanzaSelect || !dataArrivoInput || !dataPartenzaInput || !costoTotaleInput) return;
+        if (!stanzaSelect || !dataArrivoInput || !dataPartenzaInput || !costoListinoInput) return;
 
         const stanzaId = stanzaSelect.value;
         const arrivoVal = dataArrivoInput.value;
@@ -83,13 +102,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 prezzoNotte = parseFloat(selectedOption.getAttribute('data-prezzo')) || 0;
             }
 
-            const totale = diffNotti * prezzoNotte;
-            costoTotaleInput.value = totale.toFixed(2);
+            const prezzoListino = diffNotti * prezzoNotte;
+            costoListinoInput.value = prezzoListino.toFixed(2);
         } else {
-            costoTotaleInput.value = '0.00';
+            costoListinoInput.value = '0.00';
         }
 
-        calcolaSaldo();
+        calcolaTotaleScontato();
     }
 
     // Calcolo automatico del saldo
@@ -154,8 +173,9 @@ document.addEventListener('DOMContentLoaded', () => {
         aggiornaStatoCaparra();
     });
 
-    if (costoTotaleInput && caparraInput) {
-        costoTotaleInput.addEventListener('input', calcolaSaldo);
+    costoListinoInput?.addEventListener('input', calcolaTotaleScontato);
+    scontoPercentualeInput?.addEventListener('input', calcolaTotaleScontato);
+    if (caparraInput) {
         caparraInput.addEventListener('input', () => {
             calcolaSaldo();
             aggiornaStatoCaparra();

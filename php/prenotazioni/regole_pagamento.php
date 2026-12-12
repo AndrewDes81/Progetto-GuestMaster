@@ -28,6 +28,38 @@ function prenotazioneImportoDaCentesimi($centesimi)
     return number_format($centesimi / 100, 2, '.', '');
 }
 
+function prenotazioneScontoInPuntiBase($valore)
+{
+    if ($valore === null || $valore === '') {
+        $valore = 0;
+    }
+
+    if (!is_numeric($valore)) {
+        throw new RuntimeException('La percentuale di sconto non è valida.');
+    }
+
+    $percentuale = (float)$valore;
+    if (!is_finite($percentuale) || $percentuale < 0 || $percentuale > 100) {
+        throw new RuntimeException('Lo sconto deve essere compreso tra 0 e 100%.');
+    }
+
+    $puntiBase = (int)round($percentuale * 100);
+    if (abs(($percentuale * 100) - $puntiBase) > 0.0001) {
+        throw new RuntimeException('La percentuale di sconto può avere al massimo due decimali.');
+    }
+
+    return $puntiBase;
+}
+
+function prenotazioneTotaleScontatoInCentesimi($prezzoListinoCentesimi, $scontoPuntiBase)
+{
+    if ($scontoPuntiBase < 0 || $scontoPuntiBase > 10000) {
+        throw new RuntimeException('La percentuale di sconto non è valida.');
+    }
+
+    return (int)round($prezzoListinoCentesimi * (10000 - $scontoPuntiBase) / 10000);
+}
+
 function normalizzaStatoPrenotazione($stato)
 {
     $stato = strtoupper(trim((string)$stato));

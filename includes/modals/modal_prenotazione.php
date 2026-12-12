@@ -58,25 +58,34 @@ $isAmministratorePrenotazione = $utenteModalPrenotazione
                     </div>
 
                     <div class="row">
-                        <div class="col-md-3 mb-3">
+                        <div class="col-6 col-md-3 mb-3">
                             <label class="form-label">N. Ospiti</label>
                             <input type="number" name="numero_ospiti" id="numeroOspiti" class="form-control" value="1" min="1" required>
                         </div>
                         <?php if ($isAmministratorePrenotazione): ?>
-                        <div class="col-md-3 mb-3">
-                            <label class="form-label">Costo Totale (€)</label>
-                            <input type="number" step="0.01" min="0" name="prezzo_totale" id="costoTotale" class="form-control" value="0.00" required>
+                        <div class="col-6 col-md-3 mb-3">
+                            <label class="form-label">Prezzo listino (€)</label>
+                            <input type="number" step="0.01" min="0" name="prezzo_listino" id="costoListino" class="form-control" value="0.00" required>
                         </div>
-                        <div class="col-md-3 mb-3">
+                        <div class="col-6 col-md-3 mb-3">
+                            <label class="form-label">Sconto (%)</label>
+                            <input type="number" step="0.01" min="0" max="100" name="sconto_percentuale" id="scontoPercentuale" class="form-control" value="0" required>
+                            <div class="form-text">0–100%; inserisci 10 per il 10%.</div>
+                        </div>
+                        <div class="col-6 col-md-3 mb-3">
+                            <label class="form-label">Totale scontato (€)</label>
+                            <input type="number" step="0.01" min="0" name="prezzo_totale" id="costoTotale" class="form-control bg-light" value="0.00" readonly>
+                        </div>
+                        <div class="col-6 col-md-4 mb-3">
                             <label class="form-label">Caparra (€)</label>
                             <input type="number" step="0.01" min="0" name="caparra" id="caparra" class="form-control" value="0.00">
                         </div>
-                        <div class="col-md-3 mb-3">
+                        <div class="col-6 col-md-4 mb-3">
                             <label class="form-label">Saldo versato (€)</label>
                             <input type="number" step="0.01" min="0" name="saldo_versato" id="saldoVersato" class="form-control" value="0.00">
                             <div class="form-text">Importo totale già incassato oltre alla caparra.</div>
                         </div>
-                        <div class="col-md-3 mb-3">
+                        <div class="col-6 col-md-4 mb-3">
                             <label class="form-label">Saldo residuo (€)</label>
                             <input type="number" step="0.01" name="saldo" id="saldo" class="form-control" readonly>
                         </div>

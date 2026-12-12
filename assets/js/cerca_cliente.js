@@ -1,7 +1,7 @@
 // assets/js/cerca_cliente.js
 
 document.addEventListener('DOMContentLoaded', function () {
-    const btnDesktop = document.getElementById('btnCercaClienteDesktop');
+    const btnDashboard = document.getElementById('btnCercaClienteDashboard');
     const btnMobile = document.getElementById('btnCercaClienteMobile');
     const modalCercaEl = document.getElementById('cercaClienteModal');
 
@@ -29,7 +29,7 @@ document.addEventListener('DOMContentLoaded', function () {
             modalCerca.show();
         };
 
-        if (btnDesktop) btnDesktop.addEventListener('click', apriModaleCerca);
+        if (btnDashboard) btnDashboard.addEventListener('click', apriModaleCerca);
         if (btnMobile) btnMobile.addEventListener('click', apriModaleCerca);
     }
 

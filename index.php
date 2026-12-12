@@ -168,47 +168,13 @@ require_once 'includes/statistiche.php';
                 </a>
             </li>
 
-            <!-- AZIONI RAPIDE A TENDINA -->
-            <li class="nav-item mt-3">
-                <a class="nav-link d-flex justify-content-between align-items-center text-dark bg-light fw-semibold" data-bs-toggle="collapse" href="#azioniRapideMenu" role="button" aria-expanded="false" aria-controls="azioniRapideMenu">
-                    <span class="d-flex align-items-center gap-2">
-                        <i class="bi bi-lightning-charge-fill text-warning"></i>
-                        <span>Azioni Rapide</span>
-                    </span>
-                    <i class="bi bi-chevron-down small"></i>
-                </a>
-                
-                <div class="collapse ps-3 mt-1" id="azioniRapideMenu">
-                    <ul class="nav flex-column gap-1">
-                        <li class="nav-item">
-                            <a href="#" class="nav-link py-1 text-secondary small" id="btnCercaClienteDesktop">
-                                <i class="bi bi-search"></i> Cerca Cliente
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <!-- Flusso booking-first via modale cliente -->
-                             <a href="#" class="nav-link py-1 text-success small" data-bs-toggle="modal" data-bs-target="#clienteModal" onclick="document.getElementById('formCliente').setAttribute('data-provenienza', 'prenotazione'); document.getElementById('formCliente').reset(); document.getElementById('clienteIdModale').value='';">
-                                <i class="bi bi-calendar-plus-fill"></i> Nuova Prenotazione
-                            </a>
-                        </li>
-                        <?php if ($isAmministratore): ?>
-                        <li class="nav-item">
-                            <a href="#" class="nav-link py-1 text-primary small" data-bs-toggle="modal" data-bs-target="#strutturaModal">
-                                <i class="bi bi-house-door-fill"></i> Nuova Struttura
-                            </a>
-                        </li>
-                        <?php endif; ?>
-                    </ul>
-                </div>
-            </li>
-
             <li class="nav-item mt-3">
                 <span class="px-3 text-uppercase text-muted fw-bold" style="font-size: 0.65rem; letter-spacing: 0.5px;">Gestione</span>
             </li>
             <li class="nav-item mt-1">
                 <a href="#calendar" class="nav-link" id="navPrenotazioni">
                     <i class="bi bi-calendar-check"></i>
-                    <span>Prenotazioni</span>
+                    <span>Calendario prenotazioni</span>
                 </a>
             </li>
             <li class="nav-item">
@@ -310,36 +276,42 @@ require_once 'includes/statistiche.php';
                     <?php endforeach; ?>
                 </div>
 
-                <div class="row mt-3">
-                    <div class="col-12 col-md-6 col-lg-4 ms-auto">
-                        <div class="card structure-filter-card">
-                            <div class="card-body">
-                                <label for="selectStrutturaGlobal" class="form-label">Struttura attiva</label>
-                                <select id="selectStrutturaGlobal" name="struttura_id" class="form-select">
-                                    <option value="all" <?= ($strutturaSelezionata == 'all') ? 'selected' : '' ?>>Tutte le strutture</option>
-                                    <?php foreach ($listaStrutture as $struttura): ?>
-                                        <option value="<?= (int)$struttura['id'] ?>" <?= ($strutturaSelezionata == $struttura['id']) ? 'selected' : '' ?>>
-                                            <?= htmlspecialchars($struttura['nome'], ENT_QUOTES, 'UTF-8') ?>
-                                        </option>
-                                    <?php endforeach; ?>
-                                </select>
-                            </div>
-                        </div>
-                    </div>
-                </div>
             </section>
 
-            <!-- CARD CALENDARIO CON FILTRI ANNO E MESE CENTRATI -->
+            <!-- Calendario con azioni e filtri riuniti -->
             <div class="card shadow-sm border-0 bg-white">
-                <div class="card-header bg-white border-bottom-0 pt-3 px-3 pb-1">
-                    <div class="d-flex align-items-center justify-content-center gap-2 gap-sm-3 flex-wrap">
-                        
-                        <span class="text-muted small fw-semibold d-none d-sm-inline">Periodo:</span>
+                <div class="card-header dashboard-calendar-toolbar">
+                    <div class="dashboard-quick-actions" role="group" aria-label="Azioni rapide">
+                        <button
+                            type="button"
+                            class="btn btn-primary"
+                            data-bs-toggle="modal"
+                            data-bs-target="#clienteModal"
+                            onclick="document.getElementById('formCliente').setAttribute('data-provenienza', 'prenotazione'); document.getElementById('formCliente').reset(); document.getElementById('clienteIdModale').value='';">
+                            <i class="bi bi-calendar-plus" aria-hidden="true"></i>
+                            <span>Nuova prenotazione</span>
+                        </button>
+                        <button type="button" class="btn btn-outline-primary" id="btnCercaClienteDashboard">
+                            <i class="bi bi-search" aria-hidden="true"></i>
+                            <span>Cerca cliente</span>
+                        </button>
+                    </div>
 
-                        <!-- Selettore Mese -->
-                        <div class="input-group input-group-sm" style="width: 160px;">
-                            <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-calendar-month"></i></span>
-                            <select id="mese" class="form-select form-select-sm fw-bold border-start-0 bg-light shadow-none">
+                    <div class="dashboard-calendar-filters">
+                        <div class="dashboard-filter-field">
+                            <label for="selectStrutturaGlobal" class="form-label">Struttura</label>
+                            <select id="selectStrutturaGlobal" name="struttura_id" class="form-select">
+                                <option value="all" <?= ($strutturaSelezionata == 'all') ? 'selected' : '' ?>>Tutte le strutture</option>
+                                <?php foreach ($listaStrutture as $struttura): ?>
+                                    <option value="<?= (int)$struttura['id'] ?>" <?= ($strutturaSelezionata == $struttura['id']) ? 'selected' : '' ?>>
+                                        <?= htmlspecialchars($struttura['nome'], ENT_QUOTES, 'UTF-8') ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <div class="dashboard-filter-field">
+                            <label for="mese" class="form-label">Mese</label>
+                            <select id="mese" class="form-select">
                                 <?php
                                 $meseSelezionato = isset($_GET['mese']) ? (int)$_GET['mese'] : date('n');
                                 $mesi = [
@@ -354,11 +326,9 @@ require_once 'includes/statistiche.php';
                                 ?>
                             </select>
                         </div>
-
-                        <!-- Selettore Anno -->
-                        <div class="input-group input-group-sm" style="width: 150px;">
-                            <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-calendar-event"></i></span>
-                            <select id="anno" class="form-select form-select-sm fw-bold border-start-0 bg-light shadow-none text-center">
+                        <div class="dashboard-filter-field">
+                            <label for="anno" class="form-label">Anno</label>
+                            <select id="anno" class="form-select">
                                 <?php
                                 $annoSelezionato = isset($_GET['anno']) ? (int)$_GET['anno'] : date('Y');
                                 for ($anno = date('Y') - 2; $anno <= date('Y') + 3; $anno++) {
@@ -368,10 +338,8 @@ require_once 'includes/statistiche.php';
                                 ?>
                             </select>
                         </div>
-
                     </div>
                 </div>
-
                 <!-- Corpo del Calendario -->
                 <div class="card-body p-2 p-md-3">
                     <div id="calendar">

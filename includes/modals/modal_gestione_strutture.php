@@ -7,13 +7,21 @@
             </div>
             
             <div class="modal-body bg-light">
-                <!-- Barra di ricerca in tempo reale -->
-                <div class="mb-3">
-                    <label class="form-label text-muted small fw-bold">Cerca per Nome, Città o Codice CIN:</label>
-                    <div class="input-group">
-                        <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
-                        <input type="text" id="inputCercaStrutturaCard" class="form-control" placeholder="Digita qui per cercare...">
+                <div class="row g-3 align-items-end mb-3">
+                    <div class="col-12 col-md-8">
+                        <label for="inputCercaStrutturaCard" class="form-label text-muted small fw-bold">Cerca per nome, città o codice CIN</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+                            <input type="text" id="inputCercaStrutturaCard" class="form-control" placeholder="Digita qui per cercare...">
+                        </div>
                     </div>
+                    <?php if ($isAmministratore): ?>
+                        <div class="col-12 col-md-4">
+                            <button type="button" class="btn btn-primary w-100" id="btnNuovaStruttura">
+                                <i class="bi bi-plus-lg me-1"></i> Nuova struttura
+                            </button>
+                        </div>
+                    <?php endif; ?>
                 </div>
 
                 <!-- Griglia delle Card Strutture (popolata dinamicamente via JS) -->

@@ -1,12 +1,10 @@
-.dashboard-metric,
-.structure-filter-card {
+.dashboard-metric {
     border: 0;
     border-radius: 0.9rem;
     box-shadow: 0 0.25rem 1rem rgba(28, 48, 66, 0.07);
 }
 
-.dashboard-metric .card-body,
-.structure-filter-card .card-body {
+.dashboard-metric .card-body {
     padding: 1rem 1.1rem;
 }
 
@@ -70,7 +68,45 @@
     background: #e6f0f8;
 }
 
-.structure-filter-card .form-label {
+.dashboard-calendar-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.85rem 1.25rem;
+    padding: 1rem 1rem 0.75rem;
+    border-bottom: 0;
+    background: #fff;
+}
+
+.dashboard-quick-actions {
+    display: flex;
+    flex: 0 0 auto;
+    gap: 0.55rem;
+}
+
+.dashboard-quick-actions .btn {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 0.6rem;
+    font-weight: 600;
+}
+
+.dashboard-calendar-filters {
+    display: grid;
+    flex: 1 1 32rem;
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 0.8fr);
+    gap: 0.75rem;
+}
+
+.dashboard-filter-field {
+    min-width: 0;
+}
+
+.dashboard-filter-field .form-label {
     margin-bottom: 0.35rem;
     color: #64748b;
     font-size: 0.72rem;
@@ -79,7 +115,7 @@
     text-transform: uppercase;
 }
 
-.structure-filter-card .form-select {
+.dashboard-filter-field .form-select {
     min-height: 2.75rem;
     font-weight: 600;
 }
@@ -229,5 +265,31 @@
     .top-navbar {
         padding-right: 0.75rem !important;
         padding-left: 0.75rem !important;
+    }
+
+    .dashboard-calendar-toolbar {
+        align-items: stretch;
+        gap: 0.75rem;
+        padding: 0.85rem;
+    }
+
+    .dashboard-quick-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .dashboard-quick-actions .btn {
+        padding-right: 0.35rem;
+        padding-left: 0.35rem;
+        font-size: 0.85rem;
+    }
+
+    .dashboard-calendar-filters {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.65rem;
+    }
+
+    .dashboard-filter-field:first-child {
+        grid-column: 1 / -1;
     }
 }

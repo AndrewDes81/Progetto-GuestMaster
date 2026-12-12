@@ -13,7 +13,8 @@ try {
     }
 
     $importi = $utente['ruolo'] === 'amministratore'
-        ? ', p.prezzo_totale AS costo_totale, p.caparra, p.saldo_versato, p.saldo'
+        ? ', p.prezzo_listino AS costo_listino, p.sconto_percentuale,
+           p.prezzo_totale AS costo_totale, p.caparra, p.saldo_versato, p.saldo'
         : '';
     $sqlP = "SELECT p.id, p.cliente_id, p.stanza_id, s.struttura_id,
                     s.nome_stanza, st.nome AS struttura_nome,
