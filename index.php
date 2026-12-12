@@ -45,8 +45,10 @@ try {
 
     <!-- CSS Esterno Principale -->
     <link rel="stylesheet" href="assets/css/style.css?v=<?= filemtime(__DIR__ . '/assets/css/style.css') ?>">
+    <link rel="stylesheet" href="assets/css/messaggi.css?v=<?= filemtime(__DIR__ . '/assets/css/messaggi.css') ?>">
     <!-- CSS calendario -->
     <link rel="stylesheet" href="assets/css/calendario.css">
+    <link rel="stylesheet" href="assets/css/moduli.css?v=<?= filemtime(__DIR__ . '/assets/css/moduli.css') ?>">
 </head>
 
 <body data-role="<?= $isAmministratore ? 'amministratore' : 'dipendente' ?>">
@@ -314,10 +316,12 @@ try {
     if (file_exists('includes/modals/modal_gestione_strutture.php')) { include 'includes/modals/modal_gestione_strutture.php'; }
     if (file_exists('includes/modals/modal_gestione_ospiti.php')) { include 'includes/modals/modal_gestione_ospiti.php'; }
     if ($isAmministratore && file_exists('includes/modals/modal_utenti.php')) { include 'includes/modals/modal_utenti.php'; }
+    include 'includes/modals/modal_messaggio.php';
     ?>
 
     <!-- Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="assets/js/messaggi.js?v=<?= filemtime(__DIR__ . '/assets/js/messaggi.js') ?>"></script>
     <script src="assets/js/clienti.js?v=<?= filemtime(__DIR__ . '/assets/js/clienti.js') ?>"></script>
     <script src="assets/js/cerca_cliente.js?v=<?= filemtime(__DIR__ . '/assets/js/cerca_cliente.js') ?>"></script>
     <script src="assets/js/prenotazioni.js?v=<?= filemtime(__DIR__ . '/assets/js/prenotazioni.js') ?>"></script>

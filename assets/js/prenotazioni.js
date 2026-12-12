@@ -8,6 +8,15 @@ document.addEventListener('DOMContentLoaded', () => {
     const saldoVersatoInput = document.getElementById('saldoVersato');
     const saldoInput = document.getElementById('saldo');
     const numNottiDisplay = document.getElementById('numNottiDisplay');
+    const statoInput = document.querySelector('#formPrenotazione [name="stato"]');
+
+    function aggiornaStatoCaparra() {
+        if (caparraInput && statoInput
+            && (parseFloat(caparraInput.value) || 0) > 0
+            && statoInput.value === 'PRENOTATA') {
+            statoInput.value = 'CAPARRA_VERSATA';
+        }
+    }
 
     window.aggiornaNottiPrenotazione = function () {
         if (!dataArrivoInput || !dataPartenzaInput) return 0;
@@ -94,21 +103,22 @@ document.addEventListener('DOMContentLoaded', () => {
         saldoInput.value = saldo.toFixed(2);
     }
 
-    function verificaStatoPagamento() {
+    async function verificaStatoPagamento() {
         if (!costoTotaleInput || !caparraInput || !saldoVersatoInput) return true;
 
         const totale = Math.round((parseFloat(costoTotaleInput.value) || 0) * 100);
         const caparra = Math.round((parseFloat(caparraInput.value) || 0) * 100);
         const saldoVersato = Math.round((parseFloat(saldoVersatoInput.value) || 0) * 100);
-        const stato = document.querySelector('#formPrenotazione [name="stato"]')?.value;
+        aggiornaStatoCaparra();
+        const stato = statoInput?.value;
 
         if (caparra + saldoVersato > totale) {
-            alert('Caparra e saldo versato non possono superare il costo totale.');
+            await window.mostraMessaggio('Caparra e saldo versato non possono superare il costo totale.', 'warning');
             return false;
         }
 
         if (['SALDO_PAGATO', 'CONCLUSA'].includes(stato) && caparra + saldoVersato < totale) {
-            alert('Per impostare questo stato devi registrare il pagamento completo.');
+            await window.mostraMessaggio('Per impostare questo stato devi registrare il pagamento completo.', 'warning');
             return false;
         }
 
@@ -120,7 +130,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 String(oggi.getDate()).padStart(2, '0')
             ].join('-');
             if (!dataPartenzaInput || dataPartenzaInput.value >= dataOggi) {
-                alert('La prenotazione può essere conclusa solo dopo la data di check-out.');
+                await window.mostraMessaggio('La prenotazione può essere conclusa solo dopo la data di check-out.', 'warning');
                 return false;
             }
         }
@@ -141,13 +151,18 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('prenotazioneModal')?.addEventListener('show.bs.modal', () => {
         aggiornaLimiteCheckOut();
         window.aggiornaNottiPrenotazione();
+        aggiornaStatoCaparra();
     });
 
     if (costoTotaleInput && caparraInput) {
         costoTotaleInput.addEventListener('input', calcolaSaldo);
-        caparraInput.addEventListener('input', calcolaSaldo);
+        caparraInput.addEventListener('input', () => {
+            calcolaSaldo();
+            aggiornaStatoCaparra();
+        });
         saldoVersatoInput?.addEventListener('input', calcolaSaldo);
     }
+    statoInput?.addEventListener('change', aggiornaStatoCaparra);
 
     // Gestione invio form di prenotazione
     const formPrenotazione = document.getElementById('formPrenotazione');
@@ -155,7 +170,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     formPrenotazione.addEventListener('submit', async function (e) {
         e.preventDefault();
-        if (!verificaStatoPagamento()) return;
+        if (!(await verificaStatoPagamento())) return;
 
         try {
             const formData = new FormData(this);
@@ -200,16 +215,22 @@ document.addEventListener('DOMContentLoaded', () => {
                     backdrops.forEach(backdrop => backdrop.remove());
                 }, 200);
 
-                alert(editId ? 'Prenotazione modificata con successo!' : 'Prenotazione salvata con successo!');
+                await window.mostraMessaggio(
+                    editId ? 'Prenotazione modificata con successo!' : 'Prenotazione salvata con successo!',
+                    'success'
+                );
                 location.reload();
 
             } else {
-                alert(result.message || 'Errore durante il salvataggio della prenotazione.');
+                await window.mostraMessaggio(
+                    result.message || result.error || 'Errore durante il salvataggio della prenotazione.',
+                    'error'
+                );
             }
 
         } catch (error) {
             console.error('Errore di rete:', error);
-            alert('Si è verificato un errore imprevisto durante il salvataggio.');
+            await window.mostraMessaggio('Si è verificato un errore imprevisto durante il salvataggio.', 'error');
         }
     });
 });

@@ -146,7 +146,10 @@ async function caricaOspiti() {
 
 // Funzione per l'eliminazione dell'ospite con chiamata asincrona al backend
 async function eliminaOspite(id) {
-    if (!confirm("Sei sicuro di voler eliminare definitivamente questo ospite?")) {
+    if (!(await window.chiediConferma(
+        'Sei sicuro di voler eliminare definitivamente questo ospite?',
+        { tipo: 'error', titolo: 'Elimina ospite', etichettaConferma: 'Elimina' }
+    ))) {
         return;
     }
 
@@ -166,11 +169,11 @@ async function eliminaOspite(id) {
             // Ricarica la lista degli ospiti all'interno della modale
             caricaOspiti();
         } else {
-            alert(result.error || 'Errore durante l\'eliminazione dell\'ospite.');
+            await window.mostraMessaggio(result.error || 'Errore durante l’eliminazione dell’ospite.', 'error');
         }
     } catch (error) {
         console.error('Errore di rete:', error);
-        alert('Si è verificato un errore di connessione durante l\'eliminazione.');
+        await window.mostraMessaggio('Si è verificato un errore di connessione durante l’eliminazione.', 'error');
     }
 }
 
@@ -181,7 +184,7 @@ async function apriModificaOspite(id) {
         const cliente = await response.json();
 
         if (cliente.error) {
-            alert(cliente.error);
+            await window.mostraMessaggio(cliente.error, 'error');
             return;
         }
 
@@ -228,6 +231,6 @@ async function apriModificaOspite(id) {
 
     } catch (error) {
         console.error('Errore nel recupero dei dati del cliente:', error);
-        alert('Impossibile caricare i dati del cliente per la modifica.');
+        await window.mostraMessaggio('Impossibile caricare i dati del cliente per la modifica.', 'error');
     }
 }

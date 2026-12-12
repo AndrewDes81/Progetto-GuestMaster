@@ -62,9 +62,56 @@ function validaDateSoggiornoPrenotazione($dataArrivo, $dataPartenza)
     }
 }
 
+function verificaDisponibilitaStanza($pdo, $stanzaId, $dataArrivo, $dataPartenza, $idDaEscludere = null)
+{
+    $sql = "SELECT p.data_arrivo, p.data_partenza
+            FROM prenotazioni p
+            WHERE p.stanza_id = :stanza_id
+              AND p.data_arrivo < :data_partenza
+              AND p.data_partenza > :data_arrivo
+              AND UPPER(REPLACE(REPLACE(COALESCE(p.stato, ''), ' ', '_'), '-', '_')) <> 'ANNULLATA'";
+    $parametri = [
+        ':stanza_id' => $stanzaId,
+        ':data_partenza' => $dataPartenza,
+        ':data_arrivo' => $dataArrivo,
+    ];
+
+    if ($idDaEscludere !== null) {
+        $sql .= ' AND p.id <> :id_escluso';
+        $parametri[':id_escluso'] = $idDaEscludere;
+    }
+
+    $sql .= ' ORDER BY p.data_arrivo, p.data_partenza';
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($parametri);
+    $periodiOccupati = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+    if ($periodiOccupati) {
+        $intervalli = array_map(static function ($periodo) {
+            $arrivo = new DateTimeImmutable($periodo['data_arrivo']);
+            $partenza = new DateTimeImmutable($periodo['data_partenza']);
+            $ultimaNotte = $partenza->modify('-1 day');
+
+            return 'dal ' . $arrivo->format('d/m/Y')
+                . ' al ' . $ultimaNotte->format('d/m/Y')
+                . ' (check-out il ' . $partenza->format('d/m/Y') . ')';
+        }, $periodiOccupati);
+
+        throw new RuntimeException(
+            'La stanza è già prenotata nei seguenti periodi: '
+            . implode('; ', $intervalli)
+            . '. Scegli altre date o un’altra stanza.'
+        );
+    }
+}
+
 function validaStatoPagamentoPrenotazione($stato, $totale, $caparra, $saldoVersato, $dataPartenza)
 {
     $stato = normalizzaStatoPrenotazione($stato);
+    if ($stato === 'PRENOTATA' && $caparra > 0) {
+        $stato = 'CAPARRA_VERSATA';
+    }
+
     $statiConsentiti = ['PRENOTATA', 'CAPARRA_VERSATA', 'SALDO_PAGATO', 'CONCLUSA', 'ANNULLATA'];
     if (!in_array($stato, $statiConsentiti, true)) {
         throw new RuntimeException('Lo stato della prenotazione non è valido.');

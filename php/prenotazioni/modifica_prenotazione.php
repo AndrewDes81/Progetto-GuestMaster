@@ -66,6 +66,13 @@ try {
         throw new Exception('Seleziona una stanza appartenente alle tue strutture.');
     }
 
+    $pdo->beginTransaction();
+    $stmtBloccoStanza = $pdo->prepare('SELECT id FROM stanze WHERE id = :stanza_id FOR UPDATE');
+    $stmtBloccoStanza->execute([':stanza_id' => $stanzaId]);
+    if ($stato !== 'ANNULLATA') {
+        verificaDisponibilitaStanza($pdo, $stanzaId, $dal, $al, $id);
+    }
+
     $stmt = $pdo->prepare(
         "UPDATE prenotazioni
          SET stanza_id = :stanza_id,
@@ -93,6 +100,7 @@ try {
         ':note' => $note,
         ':id' => $id,
     ]);
+    $pdo->commit();
 
     echo json_encode([
         'success' => true,
@@ -100,6 +108,9 @@ try {
     ]);
 
 } catch (Exception $e) {
+    if ($pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
     echo json_encode([
         'success' => false,
         'message' => $e->getMessage()

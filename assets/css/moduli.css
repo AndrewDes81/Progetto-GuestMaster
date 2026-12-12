@@ -1,0 +1,93 @@
+.modal .modal-content {
+    border: 0;
+    border-radius: 1rem;
+    box-shadow: 0 1rem 2.5rem rgba(20, 35, 50, 0.16) !important;
+}
+
+.modal .modal-header {
+    padding: 1rem 1.35rem !important;
+    color: #fff !important;
+    background-color: #29577b !important;
+    border-bottom: 0;
+}
+
+.modal .modal-header .modal-title {
+    color: inherit;
+    font-size: 1.05rem;
+    font-weight: 650;
+}
+
+.modal .modal-header .btn-close {
+    filter: brightness(0) invert(1);
+    opacity: 0.85;
+}
+
+.modal .modal-header .btn-close:hover {
+    opacity: 1;
+}
+
+.modal .modal-body {
+    padding: 1.35rem !important;
+    background-color: #fff !important;
+}
+
+.modal .modal-footer {
+    padding: 0.9rem 1.35rem !important;
+    background-color: #f8fafc !important;
+    border-top: 1px solid #e8edf2;
+}
+
+.modal .form-label {
+    margin-bottom: 0.4rem;
+    color: #34495e;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.modal .form-control,
+.modal .form-select,
+.modal .input-group-text {
+    border-color: #d6dee7;
+    border-radius: 0.6rem;
+}
+
+.modal .input-group > .form-control,
+.modal .input-group > .form-select,
+.modal .input-group > .input-group-text {
+    border-radius: 0;
+}
+
+.modal .input-group > :first-child {
+    border-top-left-radius: 0.6rem;
+    border-bottom-left-radius: 0.6rem;
+}
+
+.modal .input-group > :last-child {
+    border-top-right-radius: 0.6rem;
+    border-bottom-right-radius: 0.6rem;
+}
+
+.modal .form-control:focus,
+.modal .form-select:focus {
+    border-color: #7a9bb7;
+    box-shadow: 0 0 0 0.2rem rgba(41, 87, 123, 0.14);
+}
+
+.modal .btn {
+    border-radius: 0.55rem;
+    font-weight: 600;
+}
+
+@media (max-width: 576px) {
+    .modal .modal-header {
+        padding: 0.9rem 1rem !important;
+    }
+
+    .modal .modal-body {
+        padding: 1rem !important;
+    }
+
+    .modal .modal-footer {
+        padding: 0.8rem 1rem !important;
+    }
+}

@@ -159,9 +159,9 @@ document.addEventListener('DOMContentLoaded', function () {
                 body: JSON.stringify(formData)
             })
                 .then(res => res.json())
-                .then(data => {
+                .then(async data => {
                     if (data.success) {
-                        alert(data.message);
+                        await window.mostraMessaggio(data.message, 'success');
                         if (strutturaIdEdit) strutturaIdEdit.value = data.id;
                         if (stanzaStrutturaId) stanzaStrutturaId.value = data.id;
 
@@ -170,7 +170,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                         caricaListaStrutture();
                     } else {
-                        alert('Errore: ' + data.error);
+                        await window.mostraMessaggio('Errore: ' + data.error, 'error');
                     }
                 })
                 .catch(err => console.error('Errore fetch salva_struttura:', err));
@@ -193,9 +193,9 @@ document.addEventListener('DOMContentLoaded', function () {
                 body: JSON.stringify(formData)
             })
                 .then(res => res.json())
-                .then(data => {
+                .then(async data => {
                     if (data.success) {
-                        alert(data.message);
+                        await window.mostraMessaggio(data.message, 'success');
                         formStanza.reset();
                         if (stanzaStrutturaId && strutturaIdEdit) {
                             stanzaStrutturaId.value = strutturaIdEdit.value;
@@ -203,7 +203,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         caricaListaStanzePerStruttura(strutturaIdEdit.value);
                         caricaListaStrutture();
                     } else {
-                        alert('Errore: ' + data.error);
+                        await window.mostraMessaggio('Errore: ' + data.error, 'error');
                     }
                 })
                 .catch(err => console.error('Errore fetch salva_stanza:', err));

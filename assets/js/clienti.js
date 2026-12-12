@@ -489,12 +489,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 }, 1200);
 
             } else {
-                alert(result.message || 'Errore durante il salvataggio.');
+                await window.mostraMessaggio(result.message || 'Errore durante il salvataggio.', 'error');
             }
 
         } catch (error) {
             console.error('Errore di rete o JSON non valido:', error);
-            alert('Si è verificato un errore imprevisto.');
+            await window.mostraMessaggio('Si è verificato un errore imprevisto.', 'error');
         }
     });
 });

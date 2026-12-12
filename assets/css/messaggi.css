@@ -1,0 +1,82 @@
+#messaggioDialog {
+    width: min(440px, calc(100vw - 2rem));
+    max-width: none;
+    padding: 2rem;
+    border: 0;
+    border-radius: 1.1rem;
+    color: inherit;
+    background: #fff;
+    box-shadow: 0 1rem 3rem rgba(20, 35, 50, 0.2);
+    animation: messaggio-entrata 0.18s ease-out;
+}
+
+#messaggioDialog::backdrop {
+    background: rgba(15, 28, 40, 0.55);
+}
+
+.messaggio-chiudi {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+}
+
+#messaggioTesto {
+    white-space: pre-line;
+}
+
+.messaggio-azioni {
+    display: flex;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-top: 1.75rem;
+}
+
+.messaggio-azioni #messaggioAnnulla[hidden] {
+    display: none;
+}
+
+.messaggio-icon {
+    width: 3.5rem;
+    height: 3.5rem;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    font-size: 1.5rem;
+}
+
+.messaggio-icon-success {
+    color: #198754;
+    background: #d1e7dd;
+}
+
+.messaggio-icon-error {
+    color: #b02a37;
+    background: #f8d7da;
+}
+
+.messaggio-icon-warning {
+    color: #997404;
+    background: #fff3cd;
+}
+
+.messaggio-icon-info {
+    color: #0a58ca;
+    background: #cfe2ff;
+}
+
+@media (max-width: 576px) {
+    #messaggioDialog {
+        padding: 1.75rem 1.25rem 1.25rem;
+    }
+}
+
+@keyframes messaggio-entrata {
+    from {
+        opacity: 0;
+        transform: translateY(0.5rem) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}

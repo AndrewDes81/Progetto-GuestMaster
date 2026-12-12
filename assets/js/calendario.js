@@ -18,6 +18,18 @@ document.addEventListener('DOMContentLoaded', () => {
         datiPrenotazioneCorrente = p;
         clienteCorrente = c;
         clienteCorrenteId = c ? c.id : (p.cliente_id || null);
+
+        document.querySelectorAll('[data-booking-id]').forEach(pulsante => {
+            const selezionata = pulsante.dataset.bookingId === String(p.id);
+            pulsante.classList.toggle('btn-primary', selezionata);
+            pulsante.classList.toggle('btn-outline-primary', !selezionata);
+            pulsante.textContent = selezionata
+                ? 'Selezionata per modifica/eliminazione'
+                : 'Seleziona per modifica/eliminazione';
+            pulsante.setAttribute('aria-pressed', String(selezionata));
+            pulsante.closest('.booking-detail-card')
+                ?.classList.toggle('booking-detail-card-selected', selezionata);
+        });
     }
 
     function renderPrenotazione(p, c, selezionabile) {
@@ -67,7 +79,6 @@ document.addEventListener('DOMContentLoaded', () => {
             { prenotazione, cliente }
         ]));
         const primaPrenotazione = prenotazioni[0];
-        selezionaPrenotazione(primaPrenotazione.prenotazione, primaPrenotazione.cliente);
 
         const intestazione = prenotazioni.length > 1
             ? `<h6 class="fw-bold mb-3">Prenotazioni nel giorno (${prenotazioni.length})</h6>`
@@ -75,7 +86,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('dettaglioContenuto').innerHTML = intestazione + prenotazioni
             .map(({ prenotazione, cliente }) => renderPrenotazione(prenotazione, cliente, prenotazioni.length > 1))
             .join('');
-        document.querySelector('.booking-detail-card')?.classList.add('booking-detail-card-selected');
+        selezionaPrenotazione(primaPrenotazione.prenotazione, primaPrenotazione.cliente);
 
         const modalElement = document.getElementById('dettaglioPrenotazioneModal');
         if (modalElement) {
@@ -117,33 +128,37 @@ document.addEventListener('DOMContentLoaded', () => {
 
             caricaPrenotazioni(ids).catch(err => {
                 console.error('Errore di comunicazione:', err);
-                alert(err.message || 'Impossibile caricare i dettagli delle prenotazioni.');
+                window.mostraMessaggio(err.message || 'Impossibile caricare i dettagli delle prenotazioni.', 'error');
             });
         });
 
     }
 
-    document.addEventListener('click', event => {
+    document.getElementById('dettaglioContenuto')?.addEventListener('click', event => {
         const pulsante = event.target.closest('[data-booking-id]');
         if (!pulsante) return;
 
         const selezione = prenotazioniSettimana.get(pulsante.dataset.bookingId);
-        if (!selezione) return;
+        if (!selezione) {
+            console.error('Prenotazione selezionata non presente nei dettagli caricati.');
+            return;
+        }
         selezionaPrenotazione(selezione.prenotazione, selezione.cliente);
-        document.querySelectorAll('.booking-detail-card').forEach(card => card.classList.remove('booking-detail-card-selected'));
-        pulsante.closest('.booking-detail-card').classList.add('booking-detail-card-selected');
     });
 
     // 2. Gestione eliminazione prenotazione
     const btnElimina = document.getElementById('btnEliminaPrenotazione');
     if (btnElimina) {
-        btnElimina.addEventListener('click', () => {
+        btnElimina.addEventListener('click', async () => {
             if (!prenotazioneCorrenteId) {
-                alert('Nessuna prenotazione selezionata.');
+                await window.mostraMessaggio('Nessuna prenotazione selezionata.', 'warning');
                 return;
             }
 
-            if (confirm('Sei sicuro di voler eliminare questa prenotazione? L\'azione è irreversibile e libererà le date nel calendario.')) {
+            if (await window.chiediConferma(
+                'Sei sicuro di voler eliminare questa prenotazione? L’azione è irreversibile e libererà le date nel calendario.',
+                { tipo: 'error', titolo: 'Elimina prenotazione', etichettaConferma: 'Elimina' }
+            )) {
                 fetch('php/prenotazioni/elimina_prenotazione.php', {
                     method: 'POST',
                     headers: {
@@ -157,12 +172,12 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (data.success) {
                         location.reload();
                     } else {
-                        alert('Errore durante l\'eliminazione: ' + data.message);
+                        window.mostraMessaggio('Errore durante l’eliminazione: ' + data.message, 'error');
                     }
                 })
                 .catch(err => {
                     console.error('Errore:', err);
-                    alert('Errore di connessione con il server.');
+                    window.mostraMessaggio('Errore di connessione con il server.', 'error');
                 });
             }
         });
@@ -173,7 +188,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (btnModifica) {
         btnModifica.addEventListener('click', async () => {
             if (!datiPrenotazioneCorrente) {
-                alert('Nessuna prenotazione selezionata.');
+                await window.mostraMessaggio('Nessuna prenotazione selezionata.', 'warning');
                 return;
             }
 
@@ -200,7 +215,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             } catch (error) {
                 console.error('Errore nel caricamento della struttura prenotata:', error);
-                alert(error.message || 'Impossibile caricare la struttura e la stanza della prenotazione.');
+                await window.mostraMessaggio(
+                    error.message || 'Impossibile caricare la struttura e la stanza della prenotazione.',
+                    'error'
+                );
                 return;
             }
 

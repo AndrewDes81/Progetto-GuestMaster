@@ -74,6 +74,13 @@ try {
         : 'PRENOTATA';
     $saldoCentesimi = max(0, $prezzoTotaleCentesimi - $caparraCentesimi - $saldoVersatoCentesimi);
 
+    $pdo->beginTransaction();
+    $stmtBloccoStanza = $pdo->prepare('SELECT id FROM stanze WHERE id = :stanza_id FOR UPDATE');
+    $stmtBloccoStanza->execute([':stanza_id' => $stanzaId]);
+    if ($stato !== 'ANNULLATA') {
+        verificaDisponibilitaStanza($pdo, $stanzaId, $dataArrivo, $dataPartenza);
+    }
+
     $sqlPrenotazione = "INSERT INTO prenotazioni (
         cliente_id, stanza_id, data_arrivo, data_partenza, numero_ospiti,
         prezzo_totale, caparra, saldo_versato, saldo, stato, note
@@ -98,6 +105,7 @@ try {
     ]);
 
     $prenotazioneId = $pdo->lastInsertId();
+    $pdo->commit();
 
     echo json_encode([
         'success'         => true,
@@ -112,6 +120,6 @@ try {
     }
     echo json_encode([
         'success' => false,
-        'error'   => $e->getMessage()
+        'message' => $e->getMessage()
     ]);
 }
