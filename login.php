@@ -117,7 +117,7 @@ $csrfToken = guestmaster_csrf_token();
                 <?php if ($primoAmministratore): ?>
                     <h2 class="h5 mb-3">Registra il primo amministratore</h2>
                     <p class="small text-muted">Questo modulo è disponibile solo finché non viene creato il primo account.</p>
-                    <form method="post">
+                    <form method="post" class="form-ux">
                         <input type="hidden" name="azione" value="registra_amministratore">
                         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
                         <div class="mb-3">
@@ -137,7 +137,7 @@ $csrfToken = guestmaster_csrf_token();
                     </form>
                 <?php else: ?>
                     <h2 class="h5 mb-3">Accedi al tuo account</h2>
-                    <form method="post">
+                    <form method="post" class="form-ux">
                         <input type="hidden" name="azione" value="login">
                         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
                         <div class="mb-3">
@@ -154,5 +154,6 @@ $csrfToken = guestmaster_csrf_token();
             </div>
         </section>
     </main>
+    <script src="assets/js/form-ux.js?v=<?= filemtime(__DIR__ . '/assets/js/form-ux.js') ?>"></script>
 </body>
 </html>

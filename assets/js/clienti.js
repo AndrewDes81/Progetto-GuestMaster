@@ -381,16 +381,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
     form.addEventListener('submit', async function (e) {
         e.preventDefault();
-        await caricamentoComuni;
-        campiTestuali.forEach(applicaMaiuscolo);
-        campiLocalita.forEach(campo => {
-            const corrispondenzeEsatte = cercaComuneEsatto(campo.comune.value);
-            if (corrispondenzeEsatte.length === 1) {
-                campo.provincia.value = corrispondenzeEsatte[0].provincia;
-            }
-        });
+        if (!window.impostaStatoInvioForm(this, true)) return;
 
         try {
+            await caricamentoComuni;
+            campiTestuali.forEach(applicaMaiuscolo);
+            campiLocalita.forEach(campo => {
+                const corrispondenzeEsatte = cercaComuneEsatto(campo.comune.value);
+                if (corrispondenzeEsatte.length === 1) {
+                    campo.provincia.value = corrispondenzeEsatte[0].provincia;
+                }
+            });
+
             const formData = new FormData(this);
 
             const response = await fetch('php/clienti/salva_cliente.php', {
@@ -495,6 +497,8 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (error) {
             console.error('Errore di rete o JSON non valido:', error);
             await window.mostraMessaggio('Si è verificato un errore imprevisto.', 'error');
+        } finally {
+            window.impostaStatoInvioForm(this, false);
         }
     });
 });

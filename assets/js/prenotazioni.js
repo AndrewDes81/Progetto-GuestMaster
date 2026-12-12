@@ -171,6 +171,7 @@ document.addEventListener('DOMContentLoaded', () => {
     formPrenotazione.addEventListener('submit', async function (e) {
         e.preventDefault();
         if (!(await verificaStatoPagamento())) return;
+        if (!window.impostaStatoInvioForm(this, true)) return;
 
         try {
             const formData = new FormData(this);
@@ -231,6 +232,8 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (error) {
             console.error('Errore di rete:', error);
             await window.mostraMessaggio('Si è verificato un errore imprevisto durante il salvataggio.', 'error');
+        } finally {
+            window.impostaStatoInvioForm(this, false);
         }
     });
 });

@@ -147,6 +147,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (formStruttura) {
         formStruttura.addEventListener('submit', function (e) {
             e.preventDefault();
+            if (!window.impostaStatoInvioForm(formStruttura, true)) return;
             const formData = Object.fromEntries(new FormData(formStruttura));
             formData.csrf_token = document.querySelector('meta[name="csrf-token"]')?.content || '';
 
@@ -173,7 +174,11 @@ document.addEventListener('DOMContentLoaded', function () {
                         await window.mostraMessaggio('Errore: ' + data.error, 'error');
                     }
                 })
-                .catch(err => console.error('Errore fetch salva_struttura:', err));
+                .catch(async err => {
+                    console.error('Errore fetch salva_struttura:', err);
+                    await window.mostraMessaggio('Impossibile salvare la struttura. Verifica la connessione e riprova.', 'error');
+                })
+                .finally(() => window.impostaStatoInvioForm(formStruttura, false));
         });
     }
 
@@ -181,6 +186,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (formStanza) {
         formStanza.addEventListener('submit', function (e) {
             e.preventDefault();
+            if (!window.impostaStatoInvioForm(formStanza, true)) return;
             const formData = Object.fromEntries(new FormData(formStanza));
             formData.csrf_token = document.querySelector('meta[name="csrf-token"]')?.content || '';
 
@@ -206,7 +212,11 @@ document.addEventListener('DOMContentLoaded', function () {
                         await window.mostraMessaggio('Errore: ' + data.error, 'error');
                     }
                 })
-                .catch(err => console.error('Errore fetch salva_stanza:', err));
+                .catch(async err => {
+                    console.error('Errore fetch salva_stanza:', err);
+                    await window.mostraMessaggio('Impossibile salvare la stanza. Verifica la connessione e riprova.', 'error');
+                })
+                .finally(() => window.impostaStatoInvioForm(formStanza, false));
         });
     }
 

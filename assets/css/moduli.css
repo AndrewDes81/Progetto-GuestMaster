@@ -7,12 +7,12 @@
 .modal .modal-header {
     padding: 1rem 1.35rem !important;
     color: #fff !important;
-    background-color: #29577b !important;
+    background-color: #243b53 !important;
     border-bottom: 0;
 }
 
 .modal .modal-header .modal-title {
-    color: inherit;
+    color: #fff !important;
     font-size: 1.05rem;
     font-weight: 650;
 }
@@ -76,6 +76,15 @@
 .modal .btn {
     border-radius: 0.55rem;
     font-weight: 600;
+}
+
+.modal .invalid-feedback {
+    font-size: 0.8rem;
+}
+
+.modal form[aria-busy="true"],
+#formImpostazioni[aria-busy="true"] {
+    cursor: wait;
 }
 
 @media (max-width: 576px) {

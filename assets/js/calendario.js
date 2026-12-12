@@ -109,6 +109,42 @@ document.addEventListener('DOMContentLoaded', () => {
         mostraPrenotazioni(risultati);
     }
 
+    function apriDettagliPrenotazioni(ids) {
+        caricaPrenotazioni(ids).catch(err => {
+            console.error('Errore di comunicazione:', err);
+            window.mostraMessaggio(err.message || 'Impossibile caricare i dettagli delle prenotazioni.', 'error');
+        });
+    }
+
+    const calendarGrid = document.getElementById('calendarGridView');
+    const calendarAgenda = document.getElementById('calendarAgendaView');
+    const calendarGridToggle = document.getElementById('calendarGridToggle');
+    const calendarAgendaToggle = document.getElementById('calendarAgendaToggle');
+
+    function impostaVistaCalendario(vista) {
+        const mostraAgenda = vista === 'agenda';
+        if (calendarGrid) calendarGrid.hidden = mostraAgenda;
+        if (calendarAgenda) calendarAgenda.hidden = !mostraAgenda;
+        calendarGridToggle?.classList.toggle('active', !mostraAgenda);
+        calendarGridToggle?.setAttribute('aria-pressed', String(!mostraAgenda));
+        calendarAgendaToggle?.classList.toggle('active', mostraAgenda);
+        calendarAgendaToggle?.setAttribute('aria-pressed', String(mostraAgenda));
+    }
+
+    calendarGridToggle?.addEventListener('click', () => impostaVistaCalendario('grid'));
+    calendarAgendaToggle?.addEventListener('click', () => impostaVistaCalendario('agenda'));
+    if (window.matchMedia('(max-width: 575.98px)').matches) {
+        impostaVistaCalendario('agenda');
+    }
+
+    calendarAgenda?.addEventListener('click', event => {
+        const prenotazione = event.target.closest('[data-prenotazione-ids]');
+        if (!prenotazione) return;
+
+        const ids = [...new Set(prenotazione.dataset.prenotazioneIds.split(',').filter(Boolean))];
+        if (ids.length) apriDettagliPrenotazioni(ids);
+    });
+
     const righeCalendario = document.querySelectorAll('.calendar-table tbody tr');
     righeCalendario.forEach(riga => {
         const contienePrenotazioni = riga.querySelector('[data-prenotazione-ids]');
@@ -120,16 +156,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const corpoCalendario = document.querySelector('.calendar-table tbody');
     if (corpoCalendario) {
         corpoCalendario.addEventListener('click', event => {
-            const giorno = event.target.closest('td.calendar-day[data-prenotazione-ids]');
+            const giorno = event.target.closest('button.calendar-day[data-prenotazione-ids]');
             if (!giorno) return;
 
             const ids = [...new Set(giorno.dataset.prenotazioneIds.split(',').filter(Boolean))];
             if (!ids.length) return;
 
-            caricaPrenotazioni(ids).catch(err => {
-                console.error('Errore di comunicazione:', err);
-                window.mostraMessaggio(err.message || 'Impossibile caricare i dettagli delle prenotazioni.', 'error');
-            });
+            apriDettagliPrenotazioni(ids);
         });
 
     }

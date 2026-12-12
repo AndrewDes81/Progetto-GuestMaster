@@ -1,0 +1,233 @@
+.dashboard-metric,
+.structure-filter-card {
+    border: 0;
+    border-radius: 0.9rem;
+    box-shadow: 0 0.25rem 1rem rgba(28, 48, 66, 0.07);
+}
+
+.dashboard-metric .card-body,
+.structure-filter-card .card-body {
+    padding: 1rem 1.1rem;
+}
+
+.dashboard-metric-content {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-width: 0;
+}
+
+.dashboard-metric-label {
+    display: block;
+    margin-bottom: 0.3rem;
+    color: #64748b;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.045em;
+    line-height: 1.35;
+    text-transform: uppercase;
+}
+
+.dashboard-metric-value {
+    display: block;
+    color: #243b53;
+    font-size: clamp(1.05rem, 1.5vw, 1.45rem);
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+
+.dashboard-metric-icon,
+.notification-item-icon {
+    display: inline-grid;
+    flex: 0 0 auto;
+    place-items: center;
+    width: 2.65rem;
+    height: 2.65rem;
+    border-radius: 0.8rem;
+    font-size: 1.2rem;
+}
+
+.metric-revenue,
+.notification-arrival {
+    color: #176b48;
+    background: #e4f3eb;
+}
+
+.metric-arrival {
+    color: #176b48;
+    background: #e4f3eb;
+}
+
+.metric-departure,
+.notification-departure {
+    color: #8a4b08;
+    background: #fff0dc;
+}
+
+.metric-staying {
+    color: #285d83;
+    background: #e6f0f8;
+}
+
+.structure-filter-card .form-label {
+    margin-bottom: 0.35rem;
+    color: #64748b;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.045em;
+    text-transform: uppercase;
+}
+
+.structure-filter-card .form-select {
+    min-height: 2.75rem;
+    font-weight: 600;
+}
+
+.notification-toggle {
+    position: relative;
+    width: 2.75rem;
+    height: 2.75rem;
+    min-width: 2.75rem;
+}
+
+.notification-toggle:focus-visible,
+.top-navbar .btn:focus-visible,
+.sidebar .nav-link:focus-visible {
+    outline: 3px solid #f5c451;
+    outline-offset: 2px;
+}
+
+.top-navbar .btn,
+.sidebar .nav-link {
+    min-height: 2.75rem;
+}
+
+.sidebar .nav-link {
+    display: flex;
+    align-items: center;
+}
+
+.notification-toggle-count {
+    position: absolute;
+    top: -0.25rem;
+    right: -0.3rem;
+    display: grid;
+    min-width: 1.2rem;
+    height: 1.2rem;
+    padding: 0 0.2rem;
+    place-items: center;
+    border: 2px solid #29577b;
+    border-radius: 1rem;
+    color: #fff;
+    background: #dc3545;
+    font-size: 0.62rem;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.notification-menu {
+    width: min(23rem, calc(100vw - 1.5rem));
+    margin-top: 0.65rem !important;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: 0.9rem;
+    box-shadow: 0 0.75rem 2rem rgba(16, 36, 54, 0.2);
+}
+
+.notification-menu-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem 1.1rem 0.85rem;
+    border-bottom: 1px solid #e8edf2;
+}
+
+.notification-menu-heading strong,
+.notification-menu-heading small {
+    display: block;
+}
+
+.notification-menu-heading strong {
+    color: #243b53;
+}
+
+.notification-menu-heading small {
+    margin-top: 0.15rem;
+    color: #64748b;
+}
+
+.notification-menu-list {
+    max-height: min(65vh, 26rem);
+    overflow-y: auto;
+}
+
+.notification-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.8rem 1rem;
+    color: #243b53;
+    text-decoration: none;
+}
+
+.notification-item + .notification-item {
+    border-top: 1px solid #edf1f5;
+}
+
+.notification-item:hover,
+.notification-item:focus-visible {
+    color: #1d4564;
+    background: #f4f8fb;
+}
+
+.notification-item-copy {
+    display: grid;
+    min-width: 0;
+    gap: 0.12rem;
+}
+
+.notification-item-title {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    font-size: 0.85rem;
+}
+
+.notification-item-title time,
+.notification-item-copy small {
+    color: #64748b;
+}
+
+.notification-item-guest,
+.notification-item-copy small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.notification-empty {
+    padding: 1.25rem 1rem;
+    color: #64748b;
+    font-size: 0.9rem;
+    text-align: center;
+}
+
+@media (max-width: 575.98px) {
+    .dashboard-metric .card-body {
+        padding: 0.85rem;
+    }
+
+    .dashboard-metric-icon {
+        width: 2.25rem;
+        height: 2.25rem;
+        border-radius: 0.7rem;
+        font-size: 1rem;
+    }
+
+    .top-navbar {
+        padding-right: 0.75rem !important;
+        padding-left: 0.75rem !important;
+    }
+}

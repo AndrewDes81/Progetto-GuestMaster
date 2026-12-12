@@ -41,6 +41,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     form.addEventListener('submit', async event => {
         event.preventDefault();
+        if (!window.impostaStatoInvioForm(form, true)) return;
         alertBox.textContent = '';
         try {
             const response = await fetch('php/auth/employees.php', {
@@ -62,6 +63,8 @@ document.addEventListener('DOMContentLoaded', () => {
             message.className = 'alert alert-danger mb-0';
             message.textContent = error.message;
             alertBox.appendChild(message);
+        } finally {
+            window.impostaStatoInvioForm(form, false);
         }
     });
 });

@@ -18,6 +18,12 @@ $giorniSettimana = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
 // Sostituito cal_days_in_month con la funzione nativa date('t') per evitare errori di estensione mancante
 $numeroGiorni = (int)date('t', strtotime("$anno-$mese-01"));
 $primoGiorno = (int)date('N', strtotime("$anno-$mese-01"));
+$fusoOrario = new DateTimeZone('Europe/Rome');
+$oggi = (new DateTimeImmutable('today', $fusoOrario))->format('Y-m-d');
+$inizioMese = sprintf('%04d-%02d-01', $anno, $mese);
+$inizioMeseProssimo = (new DateTimeImmutable($inizioMese, $fusoOrario))
+    ->modify('first day of next month')
+    ->format('Y-m-d');
 
 // Leggiamo le prenotazioni dal database, unica fonte dei dati
 $prenotazioni = [];
@@ -29,12 +35,19 @@ try {
         : '';
     $sql = "SELECT p.id, p.cliente_id, p.stanza_id,
                    p.data_arrivo AS dal, p.data_partenza AS al,
-                   p.numero_ospiti $importi, p.stato, p.note
+                   p.numero_ospiti, s.nome_stanza,
+                   st.nome AS struttura_nome, c.nome AS cliente_nome,
+                   c.cognome AS cliente_cognome $importi, p.stato, p.note
             FROM prenotazioni p
             JOIN stanze s ON s.id = p.stanza_id
             JOIN strutture st ON st.id = s.struttura_id
+            LEFT JOIN clienti c ON c.id = p.cliente_id
+                                 AND c.amministratore_id = :cliente_amministratore_id
             WHERE st.amministratore_id = :amministratore_id";
-    $params = [':amministratore_id' => $amministratoreId];
+    $params = [
+        ':cliente_amministratore_id' => $amministratoreId,
+        ':amministratore_id' => $amministratoreId,
+    ];
 
     if ($strutturaSelezionata !== '' && $strutturaSelezionata !== 'all') {
         $sql .= " AND s.struttura_id = :struttura_id";
@@ -50,6 +63,16 @@ try {
     $erroreCaricamentoPrenotazioni = true;
     $prenotazioni = [];
 }
+
+$prenotazioniAgenda = array_values(array_filter(
+    $prenotazioni,
+    static function ($prenotazione) use ($inizioMese, $inizioMeseProssimo) {
+        return $prenotazione['al'] > $inizioMese && $prenotazione['dal'] < $inizioMeseProssimo;
+    }
+));
+usort($prenotazioniAgenda, static function ($a, $b) {
+    return [$a['dal'], $a['al'], $a['id']] <=> [$b['dal'], $b['al'], $b['id']];
+});
 ?>
 
 <div class="calendar-wrapper">
@@ -64,11 +87,21 @@ try {
         <?php echo $mesi[$mese] . ' ' . $anno; ?>
     </div>
 
-    <table class="table calendar-table table-bordered">
+    <div class="calendar-view-switch btn-group mb-3" role="group" aria-label="Vista calendario">
+        <button type="button" class="btn btn-outline-primary active" id="calendarGridToggle" aria-controls="calendarGridView" aria-pressed="true">
+            <i class="bi bi-calendar-month me-1" aria-hidden="true"></i> Mese
+        </button>
+        <button type="button" class="btn btn-outline-primary" id="calendarAgendaToggle" aria-controls="calendarAgendaView" aria-pressed="false">
+            <i class="bi bi-list-ul me-1" aria-hidden="true"></i> Agenda
+        </button>
+    </div>
+
+    <div id="calendarGridView">
+    <table class="table calendar-table table-bordered" aria-label="Calendario prenotazioni di <?= htmlspecialchars($mesi[$mese] . ' ' . $anno, ENT_QUOTES, 'UTF-8') ?>">
         <thead>
             <tr>
                 <?php foreach ($giorniSettimana as $giorno) : ?>
-                    <th class="text-center">
+                    <th scope="col" class="text-center">
                         <?php echo $giorno; ?>
                     </th>
                 <?php endforeach; ?>
@@ -93,12 +126,24 @@ try {
                     $coloreSfondo = '';
                     $classeStato = '';
                     $prenotazioniDelGiorno = [];
+                    $arriviDelGiorno = [];
+                    $partenzeDelGiorno = [];
 
                     // Verifichiamo se questa data cade in una prenotazione esistente
                     if (is_array($prenotazioni)) {
                         foreach ($prenotazioni as $p) {
                             if (isset($p['dal'], $p['al']) && $dataCorrente >= $p['dal'] && $dataCorrente < $p['al']) {
                                 $prenotazioniDelGiorno[] = $p;
+                            }
+
+                            $statoPrenotazione = strtoupper(str_replace([' ', '-'], '_', $p['stato'] ?? ''));
+                            if ($statoPrenotazione !== 'ANNULLATA') {
+                                if (($p['dal'] ?? '') === $dataCorrente) {
+                                    $arriviDelGiorno[] = $p;
+                                }
+                                if (($p['al'] ?? '') === $dataCorrente) {
+                                    $partenzeDelGiorno[] = $p;
+                                }
                             }
                         }
                     }
@@ -118,25 +163,63 @@ try {
                         static function ($prenotazione) {
                             return (int)$prenotazione['id'];
                         },
-                        $prenotazioniDelGiorno
+                        array_values(array_reduce(
+                            array_merge($prenotazioniDelGiorno, $arriviDelGiorno, $partenzeDelGiorno),
+                            static function ($prenotazioniUniche, $prenotazione) {
+                                $prenotazioniUniche[(int)$prenotazione['id']] = $prenotazione;
+                                return $prenotazioniUniche;
+                            },
+                            []
+                        ))
                     ));
                     $idsPrenotazioniAttr = $idsPrenotazioni !== '' ? "data-prenotazione-ids='$idsPrenotazioni'" : "";
                     $badgePrenotazioni = count($prenotazioniDelGiorno) > 1
-                        ? "<span class='booking-count' aria-label='" . count($prenotazioniDelGiorno) . " prenotazioni'>" . count($prenotazioniDelGiorno) . "</span>"
+                        ? "<span class='booking-count' aria-hidden='true'>" . count($prenotazioniDelGiorno) . "</span>"
                         : "";
+                    $badgeArrivi = count($arriviDelGiorno) > 0
+                        ? "<span class='calendar-event calendar-event-arrival' aria-hidden='true'>A"
+                            . (count($arriviDelGiorno) > 1 ? ' ' . count($arriviDelGiorno) : '')
+                            . "</span>"
+                        : "";
+                    $badgePartenze = count($partenzeDelGiorno) > 0
+                        ? "<span class='calendar-event calendar-event-departure' aria-hidden='true'>P"
+                            . (count($partenzeDelGiorno) > 1 ? ' ' . count($partenzeDelGiorno) : '')
+                            . "</span>"
+                        : "";
+                    $classeOggi = $dataCorrente === $oggi ? ' calendar-today' : '';
+                    $etichettaGiorno = 'Dettagli del ' . date('d/m/Y', strtotime($dataCorrente));
+                    if ($prenotazioniDelGiorno) {
+                        $etichettaGiorno .= ', ' . count($prenotazioniDelGiorno) . ' prenotazioni presenti';
+                    }
+                    if ($arriviDelGiorno) {
+                        $etichettaGiorno .= ', ' . count($arriviDelGiorno) . ' arrivi';
+                    }
+                    if ($partenzeDelGiorno) {
+                        $etichettaGiorno .= ', ' . count($partenzeDelGiorno) . ' partenze';
+                    }
 
+                    $disabled = $idsPrenotazioni === '' ? 'disabled' : '';
+                    $currentAttribute = $dataCorrente === $oggi ? "aria-current='date'" : '';
+                    $ariaLabelAttr = htmlspecialchars($etichettaGiorno, ENT_QUOTES, 'UTF-8');
                     echo "
-                        <td class='calendar-day text-center position-relative $classeOccupato'
-                            data-day='$giorno'
-                            data-date='$dataCorrente'
-                            $idsPrenotazioniAttr
-                            $stile>
-                            <div class='day-content'>
-                                <span class='day-number'>
-                                    $giorno
+                        <td class='calendar-cell'>
+                            <button type='button'
+                                class='calendar-day text-center position-relative $classeOccupato$classeOggi'
+                                data-day='$giorno'
+                                data-date='$dataCorrente'
+                                $idsPrenotazioniAttr
+                                aria-label='$ariaLabelAttr'
+                                $currentAttribute
+                                $disabled
+                                $stile>
+                                <span class='day-content'>
+                                    <span class='calendar-day-meta'>
+                                        <span class='day-number'>$giorno</span>
+                                        $badgePrenotazioni
+                                    </span>
+                                    <span class='calendar-day-events'>$badgeArrivi $badgePartenze</span>
                                 </span>
-                                $badgePrenotazioni
-                            </div>
+                            </button>
                         </td>
                     ";
 
@@ -156,6 +239,53 @@ try {
             </tr>
         </tbody>
     </table>
+    </div>
+
+    <div id="calendarAgendaView" class="calendar-agenda" hidden>
+        <?php if (empty($prenotazioniAgenda)): ?>
+            <div class="calendar-agenda-empty">
+                <i class="bi bi-calendar2-check" aria-hidden="true"></i>
+                <span>Nessuna prenotazione in questo mese.</span>
+            </div>
+        <?php else: ?>
+            <?php foreach ($prenotazioniAgenda as $prenotazioneAgenda): ?>
+                <?php
+                $nomeOspite = trim((string)($prenotazioneAgenda['cliente_nome'] ?? '') . ' ' . (string)($prenotazioneAgenda['cliente_cognome'] ?? ''));
+                $nomeOspite = $nomeOspite !== '' ? $nomeOspite : 'Cliente non associato';
+                $statoAgenda = strtoupper(str_replace([' ', '-'], '_', (string)($prenotazioneAgenda['stato'] ?? '')));
+                $classeStatoAgenda = $statoAgenda === 'CONFERMATA' ? 'prenotata' : strtolower($statoAgenda);
+                $dataArrivoAgenda = new DateTimeImmutable($prenotazioneAgenda['dal'], $fusoOrario);
+                $dataPartenzaAgenda = new DateTimeImmutable($prenotazioneAgenda['al'], $fusoOrario);
+                $etichettaAgenda = 'Apri prenotazione di ' . $nomeOspite . ', dal '
+                    . $dataArrivoAgenda->format('d/m/Y') . ' al ' . $dataPartenzaAgenda->format('d/m/Y');
+                ?>
+                <button type="button"
+                    class="calendar-agenda-item"
+                    data-prenotazione-ids="<?= (int)$prenotazioneAgenda['id'] ?>"
+                    aria-label="<?= htmlspecialchars($etichettaAgenda, ENT_QUOTES, 'UTF-8') ?>">
+                    <span class="calendar-agenda-date">
+                        <time datetime="<?= htmlspecialchars($prenotazioneAgenda['dal'], ENT_QUOTES, 'UTF-8') ?>">
+                            <?= htmlspecialchars($dataArrivoAgenda->format('d/m'), ENT_QUOTES, 'UTF-8') ?>
+                        </time>
+                        <span>Check-in</span>
+                    </span>
+                    <span class="calendar-agenda-details">
+                        <strong><?= htmlspecialchars($nomeOspite, ENT_QUOTES, 'UTF-8') ?></strong>
+                        <small><?= htmlspecialchars($prenotazioneAgenda['struttura_nome'] . ' · ' . $prenotazioneAgenda['nome_stanza'], ENT_QUOTES, 'UTF-8') ?></small>
+                    </span>
+                    <span class="calendar-agenda-range">
+                        <span>Check-out</span>
+                        <time datetime="<?= htmlspecialchars($prenotazioneAgenda['al'], ENT_QUOTES, 'UTF-8') ?>">
+                            <?= htmlspecialchars($dataPartenzaAgenda->format('d/m/Y'), ENT_QUOTES, 'UTF-8') ?>
+                        </time>
+                    </span>
+                    <span class="badge rounded-pill calendar-agenda-status stato-<?= htmlspecialchars($classeStatoAgenda, ENT_QUOTES, 'UTF-8') ?>">
+                        <?= htmlspecialchars(str_replace('_', ' ', $statoAgenda), ENT_QUOTES, 'UTF-8') ?>
+                    </span>
+                </button>
+            <?php endforeach; ?>
+        <?php endif; ?>
+    </div>
 
     <div class="booking-status-legend" aria-label="Legenda stati prenotazioni">
         <span><i style="background:#3498db"></i>Prenotata</span>
@@ -163,5 +293,7 @@ try {
         <span><i style="background:#27ae60"></i>Saldo pagato</span>
         <span><i style="background:#2c3e50"></i>Conclusa</span>
         <span><i style="background:#7f8c8d"></i>Annullata</span>
+        <span class="calendar-event-legend"><b class="calendar-event-arrival">A</b> Arrivo</span>
+        <span class="calendar-event-legend"><b class="calendar-event-departure">P</b> Partenza</span>
     </div>
 </div>

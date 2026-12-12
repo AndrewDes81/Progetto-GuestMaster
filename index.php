@@ -8,7 +8,6 @@ if (!$utenteCorrente) {
 }
 $isAmministratore = $utenteCorrente['ruolo'] === 'amministratore';
 $amministratoreId = guestmaster_tenant_id($utenteCorrente);
-require_once 'includes/statistiche.php';
 
 $strutturaSelezionata = isset($_GET['struttura_id']) ? $_GET['struttura_id'] : 'all';
 $listaStrutture = [];
@@ -28,6 +27,8 @@ try {
     http_response_code(500);
     exit('Impossibile caricare le strutture.');
 }
+
+require_once 'includes/statistiche.php';
 ?>
 
 <!DOCTYPE html>
@@ -47,8 +48,9 @@ try {
     <link rel="stylesheet" href="assets/css/style.css?v=<?= filemtime(__DIR__ . '/assets/css/style.css') ?>">
     <link rel="stylesheet" href="assets/css/messaggi.css?v=<?= filemtime(__DIR__ . '/assets/css/messaggi.css') ?>">
     <!-- CSS calendario -->
-    <link rel="stylesheet" href="assets/css/calendario.css">
+    <link rel="stylesheet" href="assets/css/calendario.css?v=<?= filemtime(__DIR__ . '/assets/css/calendario.css') ?>">
     <link rel="stylesheet" href="assets/css/moduli.css?v=<?= filemtime(__DIR__ . '/assets/css/moduli.css') ?>">
+    <link rel="stylesheet" href="assets/css/dashboard.css?v=<?= filemtime(__DIR__ . '/assets/css/dashboard.css') ?>">
 </head>
 
 <body data-role="<?= $isAmministratore ? 'amministratore' : 'dipendente' ?>">
@@ -57,12 +59,12 @@ try {
     <header class="top-navbar d-flex align-items-center justify-content-between shadow-sm px-3">
         <div class="d-flex align-items-center gap-2 gap-md-3">
             <!-- Pulsante Hamburger Mobile -->
-            <button class="btn text-white d-lg-none p-1" type="button" id="sidebarToggle" aria-label="Toggle Navigation">
+            <button class="btn text-white d-lg-none p-1" type="button" id="sidebarToggle" aria-label="Apri menu di navigazione" aria-controls="sidebarMenu" aria-expanded="false">
                 <i class="bi bi-list fs-2 text-white"></i>
             </button>
             
             <!-- Logo + Brand -->
-            <a href="#" class="d-flex align-items-center gap-2 text-decoration-none">
+            <a href="index.php" class="d-flex align-items-center gap-2 text-decoration-none">
                 <span class="brand-key-icon">🔑</span>
                 <div class="d-flex flex-column justify-content-center">
                     <span class="brand-title">GuestMaster</span>
@@ -71,11 +73,70 @@ try {
             </a>
         </div>
 
-        <!-- Lato Destro: Notifiche e Avatar -->
+        <!-- Notifiche, account e uscita -->
         <div class="d-flex align-items-center gap-2 gap-md-3">
-            <button class="btn btn-light btn-sm rounded-circle p-0 d-flex align-items-center justify-content-center text-secondary border-0 shadow-sm" style="width: 36px; height: 36px; min-width: 36px;">
-                <i class="bi bi-bell fs-6"></i>
-            </button>
+            <div class="dropdown">
+                <button
+                    class="btn btn-light btn-sm rounded-circle p-0 d-flex align-items-center justify-content-center text-secondary border-0 shadow-sm notification-toggle"
+                    type="button"
+                    id="notificheToggle"
+                    data-bs-toggle="dropdown"
+                    aria-controls="notificheMenu"
+                    aria-expanded="false"
+                    aria-label="Notifiche: arrivi e partenze nei prossimi 7 giorni">
+                    <i class="bi bi-bell fs-6" aria-hidden="true"></i>
+                    <?php if (count($notificheProssimi7Giorni) > 0): ?>
+                        <span class="notification-toggle-count" aria-hidden="true">
+                            <?= count($notificheProssimi7Giorni) > 99 ? '99+' : count($notificheProssimi7Giorni) ?>
+                        </span>
+                    <?php endif; ?>
+                </button>
+                <div class="dropdown-menu dropdown-menu-end notification-menu" id="notificheMenu" aria-labelledby="notificheToggle">
+                    <div class="notification-menu-heading">
+                        <div>
+                            <strong>Prossimi 7 giorni</strong>
+                            <small>Arrivi e partenze</small>
+                        </div>
+                        <span class="badge rounded-pill text-bg-primary"><?= count($notificheProssimi7Giorni) ?></span>
+                    </div>
+                    <div class="notification-menu-list">
+                        <?php if (!$riepilogoDisponibile): ?>
+                            <div class="notification-empty text-danger">Notifiche non disponibili al momento.</div>
+                        <?php elseif (empty($notificheProssimi7Giorni)): ?>
+                            <div class="notification-empty">Nessun arrivo o partenza nei prossimi 7 giorni.</div>
+                        <?php else: ?>
+                            <?php foreach ($notificheProssimi7Giorni as $notifica): ?>
+                                <?php
+                                $dataNotifica = new DateTimeImmutable($notifica['data'], $fusoOrario);
+                                $queryNotifica = [
+                                    'anno' => (int)$dataNotifica->format('Y'),
+                                    'mese' => (int)$dataNotifica->format('n'),
+                                ];
+                                if ($strutturaSelezionata !== '' && $strutturaSelezionata !== 'all') {
+                                    $queryNotifica['struttura_id'] = $strutturaSelezionata;
+                                }
+                                $urlNotifica = 'index.php?' . http_build_query($queryNotifica);
+                                $nomeNotifica = $notifica['cliente'] !== '' ? $notifica['cliente'] : 'Cliente non associato';
+                                $tipoNotifica = $notifica['tipo'] === 'arrivo' ? 'Arrivo' : 'Partenza';
+                                ?>
+                                <a class="notification-item" href="<?= htmlspecialchars($urlNotifica, ENT_QUOTES, 'UTF-8') ?>">
+                                    <span class="notification-item-icon <?= $notifica['tipo'] === 'arrivo' ? 'notification-arrival' : 'notification-departure' ?>" aria-hidden="true">
+                                        <i class="bi <?= $notifica['tipo'] === 'arrivo' ? 'bi-box-arrow-in-down-right' : 'bi-box-arrow-up-right' ?>"></i>
+                                    </span>
+                                    <span class="notification-item-copy">
+                                        <span class="notification-item-title">
+                                            <strong><?= htmlspecialchars($tipoNotifica, ENT_QUOTES, 'UTF-8') ?></strong>
+                                            <time datetime="<?= htmlspecialchars($notifica['data'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($dataNotifica->format('d/m'), ENT_QUOTES, 'UTF-8') ?></time>
+                                        </span>
+                                        <span class="notification-item-guest"><?= htmlspecialchars($nomeNotifica, ENT_QUOTES, 'UTF-8') ?></span>
+                                        <small><?= htmlspecialchars($notifica['struttura'] . ' · ' . $notifica['stanza'], ENT_QUOTES, 'UTF-8') ?></small>
+                                    </span>
+                                </a>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            </div>
 
             <span class="small fw-semibold text-white d-none d-sm-inline"><?= htmlspecialchars($utenteCorrente['nome'], ENT_QUOTES, 'UTF-8') ?></span>
             <form id="formLogout" class="m-0">
@@ -96,7 +157,7 @@ try {
                     <small class="text-muted" style="font-size: 0.65rem;">Property Manager</small>
                 </div>
             </div>
-            <button type="button" class="btn-close text-reset" id="sidebarCloseBtn" aria-label="Close"></button>
+            <button type="button" class="btn-close text-reset" id="sidebarCloseBtn" aria-label="Chiudi menu"></button>
         </div>
 
         <ul class="nav flex-column mb-auto">
@@ -194,47 +255,79 @@ try {
     <div class="main-wrapper">
         <main class="dashboard-content">
             
-            <!-- RIGA SUPERIORE: INCASSI + SELETTORE STRUTTURA -->
-            <div class="row align-items-center g-2 g-md-3 mb-3">
-                <!-- Incassi Mese -->
-                <?php if ($isAmministratore): ?>
-                <div class="col-6 col-md-3" style="max-width: 220px;">
-                    <div class="card shadow-sm border-0 py-2 px-3 bg-white h-100">
-                        <span class="text-muted small fw-semibold text-uppercase" style="font-size: 0.65rem;">Incassi Mese</span>
-                        <h5 class="fw-bold mb-0 mt-1" style="color: #29577B;">
-                            <?= $statisticheDisponibili ? '€ ' . number_format($totaleMeseIncassato, 2, ',', '.') : 'N/D' ?>
-                        </h5>
-                    </div>
-                </div>
-                
-                <!-- Incassi Anno -->
-                <div class="col-6 col-md-3" style="max-width: 220px;">
-                    <div class="card shadow-sm border-0 py-2 px-3 bg-white h-100">
-                        <span class="text-muted small fw-semibold text-uppercase" style="font-size: 0.65rem;">Incassi Anno</span>
-                        <h5 class="fw-bold mb-0 mt-1" style="color: #29577B;">
-                            <?= $statisticheDisponibili ? '€ ' . number_format($totaleAnnoIncassato, 2, ',', '.') : 'N/D' ?>
-                        </h5>
-                    </div>
-                </div>
+            <section class="dashboard-overview mb-3" aria-label="Riepilogo attività">
+                <div class="row row-cols-2 row-cols-md-3 <?= $isAmministratore ? 'row-cols-xl-5' : 'row-cols-xl-3' ?> g-3">
+                    <?php if ($isAmministratore): ?>
+                        <div class="col">
+                            <article class="card dashboard-metric h-100">
+                                <div class="card-body">
+                                    <div class="dashboard-metric-content">
+                                        <div>
+                                            <span class="dashboard-metric-label">Incassi mese</span>
+                                            <strong class="dashboard-metric-value"><?= $statisticheDisponibili ? '€ ' . number_format($totaleMeseIncassato, 2, ',', '.') : 'N/D' ?></strong>
+                                        </div>
+                                        <span class="dashboard-metric-icon metric-revenue" aria-hidden="true"><i class="bi bi-cash-coin"></i></span>
+                                    </div>
+                                </div>
+                            </article>
+                        </div>
+                        <div class="col">
+                            <article class="card dashboard-metric h-100">
+                                <div class="card-body">
+                                    <div class="dashboard-metric-content">
+                                        <div>
+                                            <span class="dashboard-metric-label">Incassi anno</span>
+                                            <strong class="dashboard-metric-value"><?= $statisticheDisponibili ? '€ ' . number_format($totaleAnnoIncassato, 2, ',', '.') : 'N/D' ?></strong>
+                                        </div>
+                                        <span class="dashboard-metric-icon metric-revenue" aria-hidden="true"><i class="bi bi-graph-up-arrow"></i></span>
+                                    </div>
+                                </div>
+                            </article>
+                        </div>
                     <?php endif; ?>
 
-                <!-- Selettore Struttura Attiva Dinamico da DB -->
-                <div class="col-12 col-md-6 col-lg-4 ms-auto">
-                    <div class="card shadow-sm border-0 py-2 px-3 bg-white">
-                        <div class="w-100">
-                            <span class="text-muted small fw-semibold text-uppercase d-block" style="font-size: 0.65rem;">Struttura Attiva</span>
-                            <select id="selectStrutturaGlobal" name="struttura_id" class="form-select form-select-sm fw-bold border-0 p-0 text-dark shadow-none bg-transparent" style="cursor: pointer; font-size: 0.9rem;">
-                                <option value="all" <?= ($strutturaSelezionata == 'all') ? 'selected' : '' ?>>🏢 Tutte le strutture</option>
-                                <?php foreach ($listaStrutture as $struttura): ?>
-                                    <option value="<?= $struttura['id'] ?>" <?= ($strutturaSelezionata == $struttura['id']) ? 'selected' : '' ?>>
-                                        🏡 <?= htmlspecialchars($struttura['nome']) ?>
-                                    </option>
-                                <?php endforeach; ?>
-                            </select>
+                    <?php
+                    $metricheOperative = [
+                        ['Arrivi oggi', $arriviOggi, 'bi-box-arrow-in-down-right', 'metric-arrival'],
+                        ['Partenze oggi', $partenzeOggi, 'bi-box-arrow-up-right', 'metric-departure'],
+                        ['Soggiorni in corso', $soggiorniInCorso, 'bi-house-check', 'metric-staying'],
+                    ];
+                    foreach ($metricheOperative as [$etichettaMetrica, $valoreMetrica, $iconaMetrica, $classeMetrica]):
+                    ?>
+                        <div class="col">
+                            <article class="card dashboard-metric h-100">
+                                <div class="card-body">
+                                    <div class="dashboard-metric-content">
+                                        <div>
+                                            <span class="dashboard-metric-label"><?= htmlspecialchars($etichettaMetrica, ENT_QUOTES, 'UTF-8') ?></span>
+                                            <strong class="dashboard-metric-value"><?= $riepilogoDisponibile ? (int)$valoreMetrica : 'N/D' ?></strong>
+                                        </div>
+                                        <span class="dashboard-metric-icon <?= $classeMetrica ?>" aria-hidden="true"><i class="bi <?= $iconaMetrica ?>"></i></span>
+                                    </div>
+                                </div>
+                            </article>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+
+                <div class="row mt-3">
+                    <div class="col-12 col-md-6 col-lg-4 ms-auto">
+                        <div class="card structure-filter-card">
+                            <div class="card-body">
+                                <label for="selectStrutturaGlobal" class="form-label">Struttura attiva</label>
+                                <select id="selectStrutturaGlobal" name="struttura_id" class="form-select">
+                                    <option value="all" <?= ($strutturaSelezionata == 'all') ? 'selected' : '' ?>>Tutte le strutture</option>
+                                    <?php foreach ($listaStrutture as $struttura): ?>
+                                        <option value="<?= (int)$struttura['id'] ?>" <?= ($strutturaSelezionata == $struttura['id']) ? 'selected' : '' ?>>
+                                            <?= htmlspecialchars($struttura['nome'], ENT_QUOTES, 'UTF-8') ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
                         </div>
                     </div>
                 </div>
-            </div>
+            </section>
 
             <!-- CARD CALENDARIO CON FILTRI ANNO E MESE CENTRATI -->
             <div class="card shadow-sm border-0 bg-white">
@@ -322,6 +415,7 @@ try {
     <!-- Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="assets/js/messaggi.js?v=<?= filemtime(__DIR__ . '/assets/js/messaggi.js') ?>"></script>
+    <script src="assets/js/form-ux.js?v=<?= filemtime(__DIR__ . '/assets/js/form-ux.js') ?>"></script>
     <script src="assets/js/clienti.js?v=<?= filemtime(__DIR__ . '/assets/js/clienti.js') ?>"></script>
     <script src="assets/js/cerca_cliente.js?v=<?= filemtime(__DIR__ . '/assets/js/cerca_cliente.js') ?>"></script>
     <script src="assets/js/prenotazioni.js?v=<?= filemtime(__DIR__ . '/assets/js/prenotazioni.js') ?>"></script>
@@ -348,8 +442,10 @@ try {
         const navPrenotazioni = document.getElementById('navPrenotazioni');
 
         function toggleSidebar() {
-            sidebar.classList.toggle('show');
-            backdrop.classList.toggle('show');
+            const isOpen = sidebar.classList.toggle('show');
+            backdrop.classList.toggle('show', isOpen);
+            toggleBtn?.setAttribute('aria-expanded', String(isOpen));
+            toggleBtn?.setAttribute('aria-label', isOpen ? 'Chiudi menu di navigazione' : 'Apri menu di navigazione');
         }
 
         toggleBtn?.addEventListener('click', toggleSidebar);
