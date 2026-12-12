@@ -153,11 +153,28 @@ usort($prenotazioniAgenda, static function ($a, $b) {
                     if ($prenotazioneTrovata) {
                         $coloreSfondo = coloreDaStato($prenotazioneTrovata['stato'] ?? 'PRENOTATA');
                         $statoClasse = strtoupper(str_replace([' ', '-'], ['_', '_'], $prenotazioneTrovata['stato'] ?? 'PRENOTATA'));
-                        $statoClasse = $statoClasse === 'CONFERMATA' ? 'PRENOTATA' : $statoClasse;
+                        if ($statoClasse === 'CONFERMATA') {
+                            $statoClasse = 'PRENOTATA';
+                        } elseif ($statoClasse === 'SALDO_VERSATO') {
+                            $statoClasse = 'SALDO_PAGATO';
+                        } elseif ($statoClasse === 'COMPLETATA') {
+                            $statoClasse = 'CONCLUSA';
+                        }
                         $classeStato = ' stato-' . strtolower($statoClasse);
+                        $iconeStato = [
+                            'PRENOTATA' => ['bi-calendar-check', 'calendar-status-prenotata'],
+                            'CAPARRA_VERSATA' => ['bi-cash-coin', 'calendar-status-caparra'],
+                            'SALDO_PAGATO' => ['bi-check-circle-fill', 'calendar-status-saldo'],
+                            'CONCLUSA' => ['bi-flag-fill', 'calendar-status-conclusa'],
+                            'ANNULLATA' => ['bi-x-circle-fill', 'calendar-status-annullata'],
+                        ];
+                        [$iconaStato, $classeIconaStato] = $iconeStato[$statoClasse] ?? $iconeStato['PRENOTATA'];
+                        $badgeStato = "<span class='calendar-event calendar-event-status {$classeIconaStato}' aria-hidden='true'><i class='bi {$iconaStato}'></i></span>";
+                    } else {
+                        $badgeStato = '';
                     }
 
-                    $stile = $coloreSfondo ? "style='background-color: {$coloreSfondo}; color: white;'" : "";
+                    $stile = $coloreSfondo ? "style='background-color: {$coloreSfondo}; color: #243b53;'" : "";
                     $classeOccupato = $prenotazioneTrovata ? "occupato{$classeStato}" : "";
                     $idsPrenotazioni = implode(',', array_map(
                         static function ($prenotazione) {
@@ -190,6 +207,24 @@ usort($prenotazioniAgenda, static function ($a, $b) {
                     $etichettaGiorno = 'Dettagli del ' . date('d/m/Y', strtotime($dataCorrente));
                     if ($prenotazioniDelGiorno) {
                         $etichettaGiorno .= ', ' . count($prenotazioniDelGiorno) . ' prenotazioni presenti';
+                        $statiPrenotazioni = array_unique(array_map(
+                            static function ($prenotazione) {
+                                $stato = strtoupper(trim((string)($prenotazione['stato'] ?? 'PRENOTATA')));
+                                $etichette = [
+                                    'PRENOTATA' => 'Prenotata',
+                                    'CONFERMATA' => 'Prenotata',
+                                    'CAPARRA_VERSATA' => 'Caparra versata',
+                                    'SALDO_PAGATO' => 'Saldo pagato',
+                                    'SALDO_VERSATO' => 'Saldo pagato',
+                                    'CONCLUSA' => 'Conclusa',
+                                    'COMPLETATA' => 'Conclusa',
+                                    'ANNULLATA' => 'Annullata',
+                                ];
+                                return $etichette[$stato] ?? ucfirst(strtolower(str_replace('_', ' ', $stato)));
+                            },
+                            $prenotazioniDelGiorno
+                        ));
+                        $etichettaGiorno .= ', stato ' . implode(', ', $statiPrenotazioni);
                     }
                     if ($arriviDelGiorno) {
                         $etichettaGiorno .= ', ' . count($arriviDelGiorno) . ' arrivi';
@@ -217,7 +252,7 @@ usort($prenotazioniAgenda, static function ($a, $b) {
                                         <span class='day-number'>$giorno</span>
                                         $badgePrenotazioni
                                     </span>
-                                    <span class='calendar-day-events'>$badgeArrivi $badgePartenze</span>
+                                    <span class='calendar-day-events'>$badgeStato $badgeArrivi $badgePartenze</span>
                                 </span>
                             </button>
                         </td>
@@ -288,11 +323,11 @@ usort($prenotazioniAgenda, static function ($a, $b) {
     </div>
 
     <div class="booking-status-legend" aria-label="Legenda stati prenotazioni">
-        <span><i style="background:#3498db"></i>Prenotata</span>
-        <span><i style="background:#f39c12"></i>Caparra versata</span>
-        <span><i style="background:#27ae60"></i>Saldo pagato</span>
-        <span><i style="background:#2c3e50"></i>Conclusa</span>
-        <span><i style="background:#7f8c8d"></i>Annullata</span>
+        <span class="calendar-event-legend"><b class="calendar-status-prenotata"><i class="bi bi-calendar-check" aria-hidden="true"></i></b>Prenotata</span>
+        <span class="calendar-event-legend"><b class="calendar-status-caparra"><i class="bi bi-cash-coin" aria-hidden="true"></i></b>Caparra versata</span>
+        <span class="calendar-event-legend"><b class="calendar-status-saldo"><i class="bi bi-check-circle-fill" aria-hidden="true"></i></b>Saldo pagato</span>
+        <span class="calendar-event-legend"><b class="calendar-status-conclusa"><i class="bi bi-flag-fill" aria-hidden="true"></i></b>Conclusa</span>
+        <span class="calendar-event-legend"><b class="calendar-status-annullata"><i class="bi bi-x-circle-fill" aria-hidden="true"></i></b>Annullata</span>
         <span class="calendar-event-legend"><b class="calendar-event-arrival">A</b> Arrivo</span>
         <span class="calendar-event-legend"><b class="calendar-event-departure">P</b> Partenza</span>
     </div>

@@ -25,7 +25,7 @@
                 <!-- Sezione Storico Soggiorni -->
                 <div id="sezioneStoricoCliente" class="mt-4 pt-3 border-top" style="display: none;">
                     <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h6 class="fw-bold text-dark mb-0">📁 Storico Soggiorni: <span id="nomeClienteSelezionatoStorico" class="text-primary"></span></h6>
+                        <h6 class="fw-bold text-dark mb-0"><i class="bi bi-clock-history me-1" aria-hidden="true"></i> Storico Soggiorni: <span id="nomeClienteSelezionatoStorico" class="text-primary"></span></h6>
                     </div>
                     
                     <div id="tabellaStoricoSoggiorni" class="d-flex flex-column gap-2" style="max-height: 220px; overflow-y: auto;">

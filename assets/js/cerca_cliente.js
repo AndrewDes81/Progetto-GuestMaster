@@ -72,17 +72,17 @@ document.addEventListener('DOMContentLoaded', function () {
                         <div class="mb-2">
                             <h6 class="fw-bold mb-1 text-dark">${c.nome || ''} ${c.cognome || ''}</h6>
                             <div class="text-muted small">
-                                📞 ${c.cellulare || 'N/D'} <br>
-                                ✉️ ${c.email || 'N/D'} <br>
-                                🆔 ${c.codice_fiscale || 'N/D'}
+                                <i class="bi bi-telephone me-1" aria-hidden="true"></i>${c.cellulare || 'N/D'} <br>
+                                <i class="bi bi-envelope me-1" aria-hidden="true"></i>${c.email || 'N/D'} <br>
+                                <i class="bi bi-person-vcard me-1" aria-hidden="true"></i>${c.codice_fiscale || 'N/D'}
                             </div>
                         </div>
                         <div class="d-flex gap-2 mt-2 pt-2 border-top">
                             <button class="btn btn-sm btn-outline-primary flex-grow-1 btn-storico" data-id="${c.id}">
-                                📁 Storico
+                                <i class="bi bi-clock-history me-1" aria-hidden="true"></i>Storico
                             </button>
-                            <button class="btn btn-sm btn-success flex-grow-1 btn-seleziona" data-id="${c.id}">
-                                ✔ Scegli
+                            <button class="btn btn-sm btn-primary flex-grow-1 btn-seleziona" data-id="${c.id}">
+                                <i class="bi bi-check2-circle me-1" aria-hidden="true"></i>Scegli
                             </button>
                         </div>
                     </div>

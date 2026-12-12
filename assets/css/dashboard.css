@@ -64,8 +64,8 @@
 }
 
 .metric-staying {
-    color: #285d83;
-    background: #e6f0f8;
+    color: var(--gm-primary);
+    background: #eaf2f8;
 }
 
 .dashboard-calendar-toolbar {
@@ -128,9 +128,13 @@
 }
 
 .notification-toggle:focus-visible,
-.top-navbar .btn:focus-visible,
+.top-navbar .btn:focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: 2px;
+}
+
 .sidebar .nav-link:focus-visible {
-    outline: 3px solid #f5c451;
+    outline: 3px solid var(--gm-primary);
     outline-offset: 2px;
 }
 
@@ -153,7 +157,7 @@
     height: 1.2rem;
     padding: 0 0.2rem;
     place-items: center;
-    border: 2px solid #29577b;
+    border: 2px solid var(--gm-primary);
     border-radius: 1rem;
     color: #fff;
     background: #dc3545;

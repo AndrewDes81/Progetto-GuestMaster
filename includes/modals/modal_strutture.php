@@ -101,7 +101,7 @@
                                     <label class="form-label small">Prezzo Notte Base (€)</label>
                                     <input type="number" step="0.01" name="prezzo_notte_base" class="form-control form-control-sm" value="80.00">
                                 </div>
-                                <button type="submit" class="btn btn-success btn-sm w-100"><i class="bi bi-plus-circle"></i> Aggiungi Stanza</button>
+                                <button type="submit" class="btn btn-primary btn-sm w-100"><i class="bi bi-plus-circle"></i> Aggiungi Stanza</button>
                             </form>
 
                             <!-- Elenco delle stanze già inserite per questa struttura -->

@@ -105,7 +105,7 @@ try {
 
                 <div class="modal-footer bg-light">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Chiudi</button>
-                    <button type="submit" class="btn btn-primary px-4">💾 Salva Impostazioni</button>
+                    <button type="submit" class="btn btn-primary px-4"><i class="bi bi-save me-1" aria-hidden="true"></i> Salva impostazioni</button>
                 </div>
             </form>
 

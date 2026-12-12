@@ -17,7 +17,7 @@
                 <input type="search" id="cercaOspiteInput" class="form-control" placeholder="Cerca nome, email, telefono o CF...">
             </div>
             <div class="col-12 col-sm-auto">
-                <button type="button" class="btn btn-success w-100" id="btnNuovoOspite">
+                <button type="button" class="btn btn-primary w-100" id="btnNuovoOspite">
                     <i class="bi bi-plus-lg"></i> Aggiungi Ospite
                 </button>
             </div>

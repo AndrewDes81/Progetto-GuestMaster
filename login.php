@@ -99,15 +99,15 @@ $csrfToken = guestmaster_csrf_token();
     <title>Accesso - GuestMaster</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="assets/css/style.css?v=<?= filemtime(__DIR__ . '/assets/css/style.css') ?>">
 </head>
 <body class="bg-light">
     <main class="container min-vh-100 d-flex align-items-center justify-content-center py-4">
         <section class="card border-0 shadow-sm w-100" style="max-width: 460px;">
             <div class="card-body p-4 p-md-5">
                 <div class="text-center mb-4">
-                    <div class="fs-1">🔑</div>
-                    <h1 class="h3 fw-bold" style="color:#29577B;">GuestMaster</h1>
+                    <div class="fs-1 text-primary"><i class="bi bi-key-fill" aria-hidden="true"></i></div>
+                    <h1 class="h3 fw-bold text-primary">GuestMaster</h1>
                     <p class="text-muted mb-0">Property &amp; Reservation Manager</p>
                 </div>
 

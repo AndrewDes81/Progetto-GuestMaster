@@ -38,7 +38,7 @@ require_once 'includes/statistiche.php';
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="<?= htmlspecialchars(guestmaster_csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
-    <title>🔑 GuestMaster – Property & Reservation Manager</title>
+    <title>GuestMaster – Property &amp; Reservation Manager</title>
 
     <!-- Bootstrap CSS & Icons -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -65,7 +65,7 @@ require_once 'includes/statistiche.php';
             
             <!-- Logo + Brand -->
             <a href="index.php" class="d-flex align-items-center gap-2 text-decoration-none">
-                <span class="brand-key-icon">🔑</span>
+                <span class="brand-key-icon"><i class="bi bi-key-fill" aria-hidden="true"></i></span>
                 <div class="d-flex flex-column justify-content-center">
                     <span class="brand-title">GuestMaster</span>
                     <span class="brand-subtitle d-none d-sm-block">Property &amp; Reservation Manager</span>
@@ -151,9 +151,9 @@ require_once 'includes/statistiche.php';
         <!-- Header interno alla Sidebar per Mobile -->
         <div class="sidebar-header-mobile d-lg-none">
             <div class="d-flex align-items-center gap-2">
-                <span class="fs-4">🔑</span>
+                <span class="fs-4 text-primary"><i class="bi bi-key-fill" aria-hidden="true"></i></span>
                 <div class="d-flex flex-column">
-                    <span class="fw-bold fs-6 lh-1" style="color: #29577B;">GuestMaster</span>
+                    <span class="fw-bold fs-6 lh-1 text-primary">GuestMaster</span>
                     <small class="text-muted" style="font-size: 0.65rem;">Property Manager</small>
                 </div>
             </div>

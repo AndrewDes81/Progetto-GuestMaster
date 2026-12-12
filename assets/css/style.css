@@ -3,6 +3,55 @@
     box-sizing: border-box;
 }
 
+:root {
+    --gm-primary: #29577b;
+    --gm-primary-hover: #1f425d;
+    --gm-primary-active: #18384f;
+    --gm-muted: #5f6b77;
+    --bs-primary: var(--gm-primary);
+    --bs-primary-rgb: 41, 87, 123;
+    --bs-link-color: var(--gm-primary);
+    --bs-link-hover-color: var(--gm-primary-hover);
+    --bs-focus-ring-color: rgba(41, 87, 123, 0.25);
+}
+
+.btn-primary {
+    --bs-btn-color: #fff;
+    --bs-btn-bg: var(--gm-primary);
+    --bs-btn-border-color: var(--gm-primary);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: var(--gm-primary-hover);
+    --bs-btn-hover-border-color: var(--gm-primary-hover);
+    --bs-btn-focus-shadow-rgb: 41, 87, 123;
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: var(--gm-primary-active);
+    --bs-btn-active-border-color: var(--gm-primary-active);
+    --bs-btn-disabled-color: #fff;
+    --bs-btn-disabled-bg: var(--gm-primary);
+    --bs-btn-disabled-border-color: var(--gm-primary);
+}
+
+.btn-outline-primary {
+    --bs-btn-color: var(--gm-primary);
+    --bs-btn-border-color: var(--gm-primary);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: var(--gm-primary);
+    --bs-btn-hover-border-color: var(--gm-primary);
+    --bs-btn-focus-shadow-rgb: 41, 87, 123;
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: var(--gm-primary-active);
+    --bs-btn-active-border-color: var(--gm-primary-active);
+    --bs-btn-disabled-color: var(--gm-primary);
+    --bs-btn-disabled-bg: transparent;
+    --bs-btn-disabled-border-color: var(--gm-primary);
+}
+
+.text-muted,
+.text-secondary,
+.text-body-secondary {
+    color: var(--gm-muted) !important;
+}
+
 /* Scrollbar personalizzata e pulita */
 ::-webkit-scrollbar {
     width: 4px;
@@ -42,7 +91,7 @@ body {
 /* 1. TOP NAVBAR A TUTTA LARGHEZZA IN CIMA (Altezza: 70px) */
 .top-navbar {
     height: 70px;
-    background-color: #29577B !important;
+    background-color: var(--gm-primary) !important;
     border-bottom: 1px solid #1f425d;
     position: fixed;
     top: 0;
@@ -83,14 +132,14 @@ body {
 }
 
 .sidebar .nav-link:hover {
-    color: #29577B;
+    color: var(--gm-primary);
     background-color: #f8fafc;
 }
 
 .sidebar .nav-link.active {
-    color: #29577B !important;
-    background-color: #B7C5CF !important;
-    border-left: 4px solid #29577B !important;
+    color: var(--gm-primary) !important;
+    background-color: #eaf2f8 !important;
+    border-left: 4px solid var(--gm-primary) !important;
     font-weight: 600;
 }
 
@@ -143,7 +192,7 @@ body {
 
 .brand-subtitle {
     font-size: 0.72rem !important;
-    color: #b7c5cf !important; /* Colore azzurrino/chiaro di contrasto */
+    color: #eaf2f8 !important;
     font-weight: 500;
     letter-spacing: 0.2px;
 }
@@ -151,6 +200,7 @@ body {
 .brand-key-icon {
     font-size: 1.8rem !important; /* Icona della chiave grande e visibile */
     line-height: 1;
+    color: #fff;
 }
 
 /* Pulsante Hamburger senza sfondi antiestetici */
@@ -158,7 +208,6 @@ body {
     background: transparent !important;
     border: none !important;
     box-shadow: none !important;
-    outline: none !important;
     padding: 0 0.25rem !important;
 }
 

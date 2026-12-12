@@ -157,12 +157,12 @@ function coloreDaStato($stato)
     }
 
     $colori = [
-        'PRENOTATA' => '#3498db',
-        'CAPARRA_VERSATA' => '#f39c12',
-        'SALDO_PAGATO' => '#27ae60',
-        'CONCLUSA' => '#2c3e50',
-        'ANNULLATA' => '#7f8c8d'
+        'PRENOTATA' => '#eaf2f8',
+        'CAPARRA_VERSATA' => '#fff3db',
+        'SALDO_PAGATO' => '#e7f3ec',
+        'CONCLUSA' => '#eef1f4',
+        'ANNULLATA' => '#f1f3f5'
     ];
 
-    return $colori[$stato] ?? '#3498db';
+    return $colori[$stato] ?? '#eaf2f8';
 }

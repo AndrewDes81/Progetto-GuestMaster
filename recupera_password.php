@@ -171,14 +171,14 @@ $csrfToken = guestmaster_csrf_token();
     <meta name="referrer" content="no-referrer">
     <title>Recupera password - GuestMaster</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="assets/css/style.css?v=<?= filemtime(__DIR__ . '/assets/css/style.css') ?>">
 </head>
 <body class="bg-light">
     <main class="container min-vh-100 d-flex align-items-center justify-content-center py-4">
         <section class="card border-0 shadow-sm w-100" style="max-width: 460px;">
             <div class="card-body p-4 p-md-5">
                 <div class="text-center mb-4">
-                    <h1 class="h3 fw-bold" style="color:#29577B;">Recupera password</h1>
+                    <h1 class="h3 fw-bold text-primary">Recupera password</h1>
                     <p class="text-muted mb-0">GuestMaster</p>
                 </div>
 

@@ -112,7 +112,7 @@ $isAmministratorePrenotazione = $utenteModalPrenotazione
 
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Chiudi</button>
-                    <button type="submit" class="btn btn-success">Salva Prenotazione</button>
+                    <button type="submit" class="btn btn-primary">Salva Prenotazione</button>
                 </div>
             </form>
         </div>

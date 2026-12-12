@@ -7,7 +7,7 @@
 .modal .modal-header {
     padding: 1rem 1.35rem !important;
     color: #fff !important;
-    background-color: #243b53 !important;
+    background-color: var(--gm-primary) !important;
     border-bottom: 0;
 }
 

@@ -60,8 +60,8 @@
 }
 
 .messaggio-icon-info {
-    color: #0a58ca;
-    background: #cfe2ff;
+    color: var(--gm-primary);
+    background: #eaf2f8;
 }
 
 @media (max-width: 576px) {
