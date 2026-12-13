@@ -22,8 +22,12 @@ Hosting condiviso:
 5. Per un database già esistente, dopo aver fatto un backup, importa una sola
    volta db/migrate_saldo_versato.sql (dopo db/migrate_auth.sql, se necessario).
 6. Apri /login.php: il form di registrazione del primo amministratore viene
-   mostrato solo quando non esistono utenti. Successivamente l'amministratore
-   crea gli account dipendenti dalla voce "Utenze dipendenti".
+   mostrato solo quando non esistono utenti. Dopo il primo accesso, da
+   "Nuovo amministratore" un amministratore può creare un altro account
+   amministratore indipendente: il nuovo account parte senza strutture e vede
+   solo i dati che inserisce nel proprio tenant. Gli account dipendenti si
+   creano invece da "Utenze dipendenti" e condividono le strutture del loro
+   amministratore.
 
 Non caricare o condividere il file db.local.php e non inserire credenziali
 reali nel file di esempio.
@@ -49,6 +53,11 @@ andreadesantis.da@gmail.com  -- Elettronica1
 andrew.des1981@gmail.com  --- Cambiala01!@
 -----------------------------------------------------
 
+2 amministratore
+immagrassi0@gmail.com
+immagrassi1983
+
+-------------------------------------
 12/12/2026 
 creata nuova casella mail Aruba
 info@desantisandrea.it

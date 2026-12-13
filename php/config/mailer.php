@@ -117,3 +117,35 @@ function guestmaster_send_password_reset_email(array $config, string $address, s
         . "Se non hai richiesto la reimpostazione, ignora questa email.";
     $mail->send();
 }
+
+function guestmaster_send_email_verification(array $config, string $address, string $name, string $verificationUrl)
+{
+    $mail = new PHPMailer\PHPMailer\PHPMailer(true);
+    $mail->isSMTP();
+    $mail->Host = $config['host'];
+    $mail->SMTPAuth = true;
+    $mail->Username = $config['username'];
+    $mail->Password = $config['password'];
+    $mail->SMTPSecure = $config['encryption'] === 'ssl'
+        ? PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_SMTPS
+        : PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_STARTTLS;
+    $mail->Port = $config['port'];
+    $mail->Timeout = 10;
+    $mail->CharSet = PHPMailer\PHPMailer\PHPMailer::CHARSET_UTF8;
+    $mail->setFrom($config['from_address'], $config['from_name']);
+    $mail->addAddress($address, $name);
+    $mail->isHTML(true);
+    $mail->Subject = 'Conferma il tuo account GuestMaster';
+
+    $safeName = htmlspecialchars($name, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $safeUrl = htmlspecialchars($verificationUrl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $mail->Body = '<p>Ciao ' . $safeName . ',</p>'
+        . '<p>Conferma il tuo indirizzo email per attivare il tuo account GuestMaster.</p>'
+        . '<p><a href="' . $safeUrl . '">Conferma indirizzo email</a></p>'
+        . '<p>Il link scade tra 24 ore. Se non hai richiesto la registrazione, ignora questa email.</p>';
+    $mail->AltBody = "Ciao {$name},\n\n"
+        . "Conferma il tuo indirizzo email per attivare il tuo account GuestMaster.\n"
+        . "Apri questo link entro 24 ore: {$verificationUrl}\n\n"
+        . "Se non hai richiesto la registrazione, ignora questa email.";
+    $mail->send();
+}
