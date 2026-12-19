@@ -149,6 +149,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     if (typeof selezionaClientePerPrenotazione === 'function') {
                         selezionaClientePerPrenotazione(cliente);
                     } else {
+                        window.resetFormPrenotazione?.();
                         const inputClienteId = document.getElementById('prenotazione_cliente_id');
                         const inputInfoCliente = document.getElementById('infoClienteSelezionato');
                         if (inputClienteId) inputClienteId.value = cliente.id;

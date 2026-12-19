@@ -50,6 +50,10 @@ try {
     $provinciaResidenza = $testoMaiuscolo($_POST['provincia_residenza'] ?? '');
     $note               = $testoMaiuscolo($_POST['note'] ?? '');
 
+    if ($nome === '' && $cognome === '') {
+        throw new Exception('Inserisci almeno il nome oppure il cognome del cliente.');
+    }
+
     if ($sesso !== '' && !in_array($sesso, ['M', 'F'], true)) {
         throw new Exception('Seleziona un valore valido per il sesso.');
     }

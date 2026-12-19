@@ -348,15 +348,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 throw new Error('La stanza selezionata non è più disponibile.');
             }
 
-            formPrenotazione.reset();
-            delete formPrenotazione.dataset.editId;
-            delete formPrenotazione.dataset.originalArrival;
-            document.getElementById('prenotazione_id').value = '';
-            document.getElementById('prenotazione_cliente_id').value = '';
-            document.getElementById('infoClienteSelezionato').value = 'Nessun cliente associato';
+            window.resetFormPrenotazione();
             document.querySelector('#formPrenotazione [name="stato"]').value = 'BOZZA';
-            document.getElementById('bozzaImpegnoAttivo').checked = true;
-            document.getElementById('bozzaDurataOre').value = '24';
             selectStruttura.value = struttura.id;
             selectStruttura.dispatchEvent(new Event('change', { bubbles: true }));
             selectStanza.value = String(stanzaId);

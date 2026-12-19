@@ -241,6 +241,32 @@ document.addEventListener('DOMContentLoaded', () => {
     const formPrenotazione = document.getElementById('formPrenotazione');
     if (!formPrenotazione) return;
 
+    window.resetFormPrenotazione = function () {
+        formPrenotazione.reset();
+        delete formPrenotazione.dataset.editId;
+        delete formPrenotazione.dataset.originalArrival;
+
+        const strutturaInput = document.getElementById('strutturaId');
+        if (strutturaInput) {
+            strutturaInput.value = '';
+            strutturaInput.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+
+        const clienteId = document.getElementById('prenotazione_cliente_id');
+        if (clienteId) clienteId.value = '';
+        const infoCliente = document.getElementById('infoClienteSelezionato');
+        if (infoCliente) infoCliente.value = 'Nessun cliente associato';
+        const prenotazioneId = document.getElementById('prenotazione_id');
+        if (prenotazioneId) prenotazioneId.value = '';
+        if (bozzaImpegnoAttivo) bozzaImpegnoAttivo.checked = true;
+        if (bozzaDurataOre) bozzaDurataOre.value = '24';
+
+        aggiornaLimiteCheckOut();
+        window.aggiornaNottiPrenotazione();
+        calcolaCostoTotale();
+        aggiornaVisualizzazioneBozza();
+    };
+
     async function apriFormClientePrenotazione(clienteId, messaggio, campiMancanti = []) {
         const formCliente = document.getElementById('formCliente');
         const modalClienteEl = document.getElementById('clienteModal');

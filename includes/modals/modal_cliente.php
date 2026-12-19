@@ -21,12 +21,18 @@
                     <h6 class="text-primary fw-bold mb-3"><i class="bi bi-person me-1"></i> Dati Anagrafici</h6>
                     <div class="row">
                         <div class="col-md-6 mb-3">
-                            <label class="form-label">Nome</label>
-                            <input type="text" name="nome" id="nome" class="form-control">
+                            <label for="nome" class="form-label">Nome</label>
+                            <input type="text" name="nome" id="nome" class="form-control" aria-describedby="notaNomeCognome erroreNomeCognome">
                         </div>
                         <div class="col-md-6 mb-3">
-                            <label class="form-label">Cognome</label>
-                            <input type="text" name="cognome" id="cognome" class="form-control">
+                            <label for="cognome" class="form-label">Cognome</label>
+                            <input type="text" name="cognome" id="cognome" class="form-control" aria-describedby="notaNomeCognome erroreNomeCognome">
+                        </div>
+                        <div class="col-12">
+                            <div id="notaNomeCognome" class="form-text">Inserisci almeno il nome oppure il cognome.</div>
+                            <div id="erroreNomeCognome" class="small text-danger d-none" role="alert">
+                                Inserisci almeno il nome oppure il cognome.
+                            </div>
                         </div>
                     </div>
 
@@ -149,7 +155,7 @@
                     </div>
 
                     <!-- Pulsanti a destra -->
-                    <div class="d-flex gap-2">
+                    <div class="cliente-modal-actions">
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Chiudi</button>
                         <button type="submit" class="btn btn-primary">Salva Cliente</button>
                     </div>

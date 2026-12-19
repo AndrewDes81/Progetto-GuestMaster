@@ -2,6 +2,34 @@ document.addEventListener('DOMContentLoaded', () => {
     const form = document.getElementById('formCliente');
     if (!form) return;
 
+    const nomeCliente = document.getElementById('nome');
+    const cognomeCliente = document.getElementById('cognome');
+    const erroreNomeCognome = document.getElementById('erroreNomeCognome');
+    const pulisciErroreNomeCognome = () => {
+        [nomeCliente, cognomeCliente].forEach(campo => {
+            campo?.classList.remove('is-invalid');
+            campo?.setAttribute('aria-invalid', 'false');
+        });
+        erroreNomeCognome?.classList.add('d-none');
+    };
+    const validaNomeCognome = () => {
+        const valido = Boolean(nomeCliente?.value.trim() || cognomeCliente?.value.trim());
+        [nomeCliente, cognomeCliente].forEach(campo => {
+            campo?.classList.toggle('is-invalid', !valido);
+            campo?.setAttribute('aria-invalid', String(!valido));
+        });
+        erroreNomeCognome?.classList.toggle('d-none', valido);
+        return valido;
+    };
+    [nomeCliente, cognomeCliente].forEach(campo => {
+        campo?.addEventListener('input', () => {
+            if (nomeCliente?.value.trim() || cognomeCliente?.value.trim()) {
+                pulisciErroreNomeCognome();
+            }
+        });
+    });
+    form.addEventListener('reset', pulisciErroreNomeCognome);
+
     const statoAutocomplete = document.getElementById('comuniAutocompleteStatus');
     const campiLocalita = [
         {
@@ -295,9 +323,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Variabile per tracciare se veniamo dal flusso "Nuova Prenotazione" della dashboard
-    let avviaFlussoPrenotazione = false;
-
     const modalClienteElement = document.getElementById('clienteModal');
     modalClienteElement?.addEventListener('show.bs.modal', () => {
         const infoAnagrafica = document.getElementById('infoAnagraficaPrenotazione');
@@ -311,16 +336,12 @@ document.addEventListener('DOMContentLoaded', () => {
     // Intercettiamo i click sui link o pulsanti che aprono la modale cliente
     document.querySelectorAll('[data-bs-target="#clienteModal"]').forEach(btn => {
         btn.addEventListener('click', function() {
-            // Controlliamo se ha l'attributo data-flusso="prenotazione"
             if (this.getAttribute('data-flusso') === 'prenotazione') {
-                avviaFlussoPrenotazione = true;
-                // Pulisci l'ID nascosto perché qui stiamo creando un cliente nuovo o associandone uno
+                form.setAttribute('data-provenienza', 'prenotazione');
+                window.resetFormPrenotazione?.();
                 const hiddenId = document.getElementById('clienteIdModale');
                 if (hiddenId) hiddenId.value = '';
                 form.reset();
-            } else {
-                // Se aperto da altre parti (es. modifica ospite), non avviamo la prenotazione
-                avviaFlussoPrenotazione = false;
             }
         });
     });
@@ -391,7 +412,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     form.addEventListener('submit', async function (e) {
         e.preventDefault();
-        if (!window.impostaStatoInvioForm(this, true)) return;
+        if (!validaNomeCognome()) {
+            nomeCliente?.focus();
+            return;
+        }
+        if (!window.impostaStatoInvioForm(this, true, 'Salvataggio…')) return;
 
         try {
             await caricamentoComuni;
@@ -418,7 +443,9 @@ document.addEventListener('DOMContentLoaded', () => {
             if (result.success) {
                 // 1. Estrae i dati del cliente restituiti dal PHP
                 const clienteId = result.cliente.id;
-                const nomeCompleto = `${result.cliente.nome} ${result.cliente.cognome}`;
+                const nomeCompleto = [result.cliente.nome, result.cliente.cognome]
+                    .filter(valore => valore && String(valore).trim())
+                    .join(' ');
                 const giaEsistente = result.cliente_esistente;
 
                 // 2. Associa l'ID al campo nascosto della modale prenotazione
@@ -455,50 +482,35 @@ document.addEventListener('DOMContentLoaded', () => {
                     document.activeElement.blur();
                 }
 
-                // 7. Chiudi la modale cliente
-                // Chiudiamo la modale cliente
-                setTimeout(() => {
-                    const modalClienteEl = document.getElementById('clienteModal');
-                    if (modalClienteEl) {
-                        const modalCliente = bootstrap.Modal.getInstance(modalClienteEl) || bootstrap.Modal.getOrCreateInstance(modalClienteEl);
-                        modalCliente.hide();
-                    }
-
-                    // Se siamo nella gestione ospiti, ricarichiamo la tabella
-                    if (typeof caricaOspiti === 'function') {
-                        caricaOspiti();
-                    }
-
-                    // Controlliamo la provenienza prima di decidere se aprire la prenotazione
-                    const provenienza = form.getAttribute('data-provenienza');
-
-                    this.reset();
+                const provenienza = form.getAttribute('data-provenienza');
+                const modalClienteEl = document.getElementById('clienteModal');
+                const completaChiusuraCliente = () => {
+                    form.reset();
                     const hiddenIdModale = document.getElementById('clienteIdModale');
                     if (hiddenIdModale) hiddenIdModale.value = '';
                     if (esitoDiv) esitoDiv.innerHTML = '';
+                    form.removeAttribute('data-provenienza');
 
-                    // APRIAMO LA PRENOTAZIONE SOLO SE LA PROVENIENZA È "prenotazione"
                     if (provenienza === 'prenotazione') {
-                        form.removeAttribute('data-provenienza'); // pulizia
                         const modalPrenotazioneEl = document.getElementById('prenotazioneModal');
                         if (modalPrenotazioneEl) {
                             const modalPrenotazione = bootstrap.Modal.getOrCreateInstance(modalPrenotazioneEl);
                             modalPrenotazione.show();
                         }
                     }
-                }, 1000);
+                };
 
-                // 8. Pulizia forzata di sicurezza per backdrop e scroll del body
-                setTimeout(() => {
-                    document.body.classList.remove('modal-open');
-                    document.body.style.overflow = '';
-                    document.body.style.paddingRight = '';
-
-                    const backdrops = document.querySelectorAll('.modal-backdrop');
-                    if (backdrops.length > 1) {
-                        backdrops[0].remove();
-                    }
-                }, 1200);
+                if (typeof caricaOspiti === 'function') {
+                    caricaOspiti();
+                }
+                if (modalClienteEl) {
+                    modalClienteEl.addEventListener('hidden.bs.modal', completaChiusuraCliente, { once: true });
+                    const modalCliente = bootstrap.Modal.getInstance(modalClienteEl)
+                        || bootstrap.Modal.getOrCreateInstance(modalClienteEl);
+                    modalCliente.hide();
+                } else {
+                    completaChiusuraCliente();
+                }
 
             } else {
                 await window.mostraMessaggio(result.message || 'Errore durante il salvataggio.', 'error');

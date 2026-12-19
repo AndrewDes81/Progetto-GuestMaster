@@ -82,6 +82,18 @@
     font-size: 0.8rem;
 }
 
+#clienteModal .cliente-modal-actions {
+    display: flex;
+    flex: 0 0 auto;
+    gap: 0.5rem;
+    margin-left: auto;
+}
+
+#clienteModal .cliente-modal-actions .btn-primary {
+    width: 10.5rem;
+    white-space: nowrap;
+}
+
 .modal form[aria-busy="true"],
 #formImpostazioni[aria-busy="true"] {
     cursor: wait;

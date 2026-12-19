@@ -287,7 +287,7 @@ require_once 'includes/statistiche.php';
                             class="btn btn-primary"
                             data-bs-toggle="modal"
                             data-bs-target="#clienteModal"
-                            onclick="document.getElementById('formCliente').setAttribute('data-provenienza', 'prenotazione'); document.getElementById('formCliente').reset(); document.getElementById('clienteIdModale').value='';">
+                            data-flusso="prenotazione">
                             <i class="bi bi-calendar-plus" aria-hidden="true"></i>
                             <span>Nuova prenotazione</span>
                         </button>
