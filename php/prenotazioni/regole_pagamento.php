@@ -1,5 +1,21 @@
 <?php
 
+class GuestmasterAnagraficaIncompletaException extends RuntimeException
+{
+    public $clienteId;
+    public $campiMancanti;
+
+    public function __construct($clienteId, $campiMancanti)
+    {
+        $this->clienteId = $clienteId;
+        $this->campiMancanti = $campiMancanti;
+        parent::__construct(
+            'Completa i dati anagrafici del cliente prima di confermare la prenotazione.',
+            409
+        );
+    }
+}
+
 function prenotazioneImportoInCentesimi($valore, $campo, $vuotoComeZero = false)
 {
     if ($vuotoComeZero && ($valore === null || $valore === '')) {
@@ -73,7 +89,59 @@ function normalizzaStatoPrenotazione($stato)
     return $alias[$stato] ?? $stato;
 }
 
-function validaDateSoggiornoPrenotazione($dataArrivo, $dataPartenza)
+function verificaAnagraficaCompletaCliente($pdo, $clienteId, $amministratoreId)
+{
+    if (!$clienteId) {
+        throw new GuestmasterAnagraficaIncompletaException(null, ['cliente']);
+    }
+
+    $stmt = $pdo->prepare(
+        'SELECT nome, cognome, codice_fiscale, sesso, data_nascita, luogo_nascita,
+                provincia_nascita, tipo_documento, numero_documento, rilasciato_da,
+                data_scadenza, email, cellulare, indirizzo, citta, provincia_residenza
+         FROM clienti
+         WHERE id = :id AND amministratore_id = :amministratore_id'
+    );
+    $stmt->execute([
+        ':id' => $clienteId,
+        ':amministratore_id' => $amministratoreId,
+    ]);
+    $cliente = $stmt->fetch(PDO::FETCH_ASSOC);
+
+    if (!$cliente) {
+        throw new RuntimeException('Il cliente associato non appartiene alle tue strutture.');
+    }
+
+    $etichette = [
+        'nome' => 'Nome',
+        'cognome' => 'Cognome',
+        'codice_fiscale' => 'Codice fiscale',
+        'sesso' => 'Sesso',
+        'data_nascita' => 'Data di nascita',
+        'luogo_nascita' => 'Luogo di nascita',
+        'provincia_nascita' => 'Provincia di nascita',
+        'tipo_documento' => 'Tipo documento',
+        'numero_documento' => 'Numero documento',
+        'rilasciato_da' => 'Rilasciato da',
+        'data_scadenza' => 'Data scadenza documento',
+        'email' => 'Email',
+        'cellulare' => 'Cellulare',
+        'indirizzo' => 'Indirizzo',
+        'citta' => 'Comune di residenza',
+        'provincia_residenza' => 'Provincia di residenza',
+    ];
+    $campiMancanti = [];
+    foreach ($cliente as $campo => $valore) {
+        if (trim((string)$valore) === '') {
+            $campiMancanti[] = $etichette[$campo] ?? $campo;
+        }
+    }
+    if (!empty($campiMancanti)) {
+        throw new GuestmasterAnagraficaIncompletaException($clienteId, $campiMancanti);
+    }
+}
+
+function validaDateSoggiornoPrenotazione($dataArrivo, $dataPartenza, $dataArrivoEsistente = null)
 {
     if (!is_string($dataArrivo) || !is_string($dataPartenza)) {
         throw new RuntimeException('Inserisci date valide per il soggiorno.');
@@ -92,6 +160,11 @@ function validaDateSoggiornoPrenotazione($dataArrivo, $dataPartenza)
     if ($partenza <= $arrivo) {
         throw new RuntimeException('La data di check-out deve essere successiva alla data di check-in.');
     }
+
+    $oggi = new DateTimeImmutable('today', $fusoOrario);
+    if ($arrivo < $oggi && $dataArrivo !== $dataArrivoEsistente) {
+        throw new RuntimeException('La data di check-in non può essere nel passato.');
+    }
 }
 
 function verificaDisponibilitaStanza($pdo, $stanzaId, $dataArrivo, $dataPartenza, $idDaEscludere = null)
@@ -101,7 +174,11 @@ function verificaDisponibilitaStanza($pdo, $stanzaId, $dataArrivo, $dataPartenza
             WHERE p.stanza_id = :stanza_id
               AND p.data_arrivo < :data_partenza
               AND p.data_partenza > :data_arrivo
-              AND UPPER(REPLACE(REPLACE(COALESCE(p.stato, ''), ' ', '_'), '-', '_')) <> 'ANNULLATA'";
+              AND UPPER(REPLACE(REPLACE(COALESCE(p.stato, ''), ' ', '_'), '-', '_')) <> 'ANNULLATA'
+              AND (
+                    UPPER(REPLACE(REPLACE(COALESCE(p.stato, ''), ' ', '_'), '-', '_')) <> 'BOZZA'
+                    OR (p.bozza_scadenza_at IS NOT NULL AND p.bozza_scadenza_at > UTC_TIMESTAMP())
+                  )";
     $parametri = [
         ':stanza_id' => $stanzaId,
         ':data_partenza' => $dataPartenza,
@@ -140,11 +217,7 @@ function verificaDisponibilitaStanza($pdo, $stanzaId, $dataArrivo, $dataPartenza
 function validaStatoPagamentoPrenotazione($stato, $totale, $caparra, $saldoVersato, $dataPartenza)
 {
     $stato = normalizzaStatoPrenotazione($stato);
-    if ($stato === 'PRENOTATA' && $caparra > 0) {
-        $stato = 'CAPARRA_VERSATA';
-    }
-
-    $statiConsentiti = ['PRENOTATA', 'CAPARRA_VERSATA', 'SALDO_PAGATO', 'CONCLUSA', 'ANNULLATA'];
+    $statiConsentiti = ['BOZZA', 'PRENOTATA', 'CAPARRA_VERSATA', 'SALDO_PAGATO', 'CONCLUSA', 'ANNULLATA'];
     if (!in_array($stato, $statiConsentiti, true)) {
         throw new RuntimeException('Lo stato della prenotazione non è valido.');
     }
@@ -153,19 +226,54 @@ function validaStatoPagamentoPrenotazione($stato, $totale, $caparra, $saldoVersa
         throw new RuntimeException('Caparra e saldo versato non possono superare il costo totale.');
     }
 
-    $importoPagato = $caparra + $saldoVersato;
-    if (in_array($stato, ['SALDO_PAGATO', 'CONCLUSA'], true) && $importoPagato < $totale) {
-        throw new RuntimeException('Per impostare questo stato devi registrare il pagamento completo.');
+    if ($stato === 'ANNULLATA') {
+        return $stato;
     }
 
     if ($stato === 'CONCLUSA') {
+        $importoPagato = $caparra + $saldoVersato;
+        if ($importoPagato < $totale) {
+            throw new RuntimeException('Per impostare questo stato devi registrare il pagamento completo.');
+        }
         $fusoOrario = new DateTimeZone('Europe/Rome');
         $checkOut = DateTimeImmutable::createFromFormat('!Y-m-d', (string)$dataPartenza, $fusoOrario);
         $oggi = new DateTimeImmutable('today', $fusoOrario);
         if (!$checkOut || $checkOut->format('Y-m-d') !== (string)$dataPartenza || $checkOut >= $oggi) {
             throw new RuntimeException('La prenotazione può essere conclusa solo dopo la data di check-out.');
         }
+        return $stato;
     }
 
-    return $stato;
+    $importoPagato = $caparra + $saldoVersato;
+    if ($stato === 'BOZZA' && $importoPagato === 0) {
+        return $stato;
+    }
+    if ($totale > 0 && $importoPagato >= $totale) {
+        return 'SALDO_PAGATO';
+    }
+    if ($importoPagato > 0) {
+        return 'CAPARRA_VERSATA';
+    }
+
+    return $stato === 'BOZZA' ? 'BOZZA' : 'PRENOTATA';
+}
+
+function validaScadenzaBozzaPrenotazione($stato, $ore, $bozzaScadenzaEsistente = null)
+{
+    if ($stato !== 'BOZZA') {
+        return null;
+    }
+
+    if ($ore === null || $ore === '' || $ore === false) {
+        return null;
+    }
+
+    $oreConsentite = [24, 48];
+    $ore = (int)$ore;
+    if (!in_array($ore, $oreConsentite, true)) {
+        throw new RuntimeException('La durata dell’impegno della stanza deve essere di 24 o 48 ore.');
+    }
+
+    $ora = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+    return $ora->modify("+{$ore} hours")->format('Y-m-d H:i:s');
 }

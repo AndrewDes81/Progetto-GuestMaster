@@ -119,6 +119,7 @@ CREATE TABLE prenotazioni (
     saldo_versato   DECIMAL(10,2) NOT NULL DEFAULT 0.00,
     saldo           DECIMAL(10,2) DEFAULT 0.00,
     stato           VARCHAR(50) DEFAULT 'PRENOTATA',
+    bozza_scadenza_at DATETIME NULL,
     note            TEXT,
     data_creazione  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),

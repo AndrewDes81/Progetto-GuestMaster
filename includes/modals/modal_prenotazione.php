@@ -21,7 +21,7 @@ $isAmministratorePrenotazione = $utenteModalPrenotazione
 
                     <div class="mb-3">
                         <label class="form-label text-muted">Cliente Associato</label>
-                        <input type="text" id="infoClienteSelezionato" class="form-control" readonly value="Ultimo cliente registrato">
+                        <input type="text" id="infoClienteSelezionato" class="form-control" readonly value="Nessun cliente associato">
                     </div>
 
                     <!-- Selezione Struttura e Stanza (Relazioni DB) -->
@@ -92,16 +92,49 @@ $isAmministratorePrenotazione = $utenteModalPrenotazione
                         <?php endif; ?>
                     </div>
 
-                    <div class="mb-3">
-                        <label class="form-label">Stato Prenotazione</label>
-                        <select name="stato" class="form-select" required>
-                            <option value="PRENOTATA" selected>Prenotata</option>
-                            <option value="CAPARRA_VERSATA">Caparra Versata</option>
-                            <option value="SALDO_PAGATO">Saldo Pagato</option>
-                            <option value="CONCLUSA">Conclusa</option>
-                            <option value="ANNULLATA">Annullata</option>
-                        </select>
-                        <div class="form-text">“Saldo pagato” richiede il saldo residuo a zero; “Conclusa” anche il check-out già avvenuto.</div>
+                    <div class="row align-items-end mb-3 g-2">
+                        <div class="col-sm-5 col-md-4">
+                            <label for="statoPrenotazione" class="form-label mb-1">
+                                Stato
+                                <i class="bi bi-info-circle text-primary ms-1"
+                                   tabindex="0"
+                                   data-bs-toggle="tooltip"
+                                   data-bs-placement="top"
+                                   title="Gli stati di pagamento sono automatici: nessun pagamento = Prenotata; caparra = Caparra Versata; saldo residuo a zero = Saldo Pagato. Bozza, Conclusa e Annullata sono manuali."></i>
+                            </label>
+                            <select name="stato" id="statoPrenotazione" class="form-select form-select-sm" required>
+                                <option value="BOZZA" selected>Bozza</option>
+                                <option value="CONFERMATA">Confermata</option>
+                                <option value="CAPARRA_VERSATA">Caparra Versata</option>
+                                <option value="SALDO_PAGATO">Saldo Pagato</option>
+                                <option value="CONCLUSA">Conclusa</option>
+                                <option value="ANNULLATA">Annullata</option>
+                            </select>
+                        </div>
+                        <div id="bozzaImpegno" class="col-sm-7 col-md-8 d-none">
+                            <div class="row align-items-center g-2">
+                                <div class="col-lg-7">
+                                    <div class="form-check mb-0">
+                                        <input type="checkbox" name="bozza_impegno" id="bozzaImpegnoAttivo" class="form-check-input" value="1" checked>
+                                        <label class="form-check-label" for="bozzaImpegnoAttivo">
+                                            Impegna la stanza
+                                        </label>
+                                        <i class="bi bi-info-circle text-primary ms-1"
+                                           tabindex="0"
+                                           data-bs-toggle="tooltip"
+                                           data-bs-placement="top"
+                                           title="La stanza resta bloccata per il periodo selezionato. Alla scadenza la bozza non impedisce più una nuova prenotazione."></i>
+                                    </div>
+                                </div>
+                                <div id="bozzaDurata" class="col-lg-5">
+                                    <label for="bozzaDurataOre" class="visually-hidden">Durata dell’impegno</label>
+                                    <select name="bozza_durata_ore" id="bozzaDurataOre" class="form-select form-select-sm">
+                                        <option value="24" selected>24 ore</option>
+                                        <option value="48">48 ore</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
                     <div class="mb-3">

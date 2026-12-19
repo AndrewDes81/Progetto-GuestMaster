@@ -293,6 +293,16 @@ document.addEventListener('DOMContentLoaded', () => {
             if (inputSaldoVersato) inputSaldoVersato.value = datiPrenotazioneCorrente.saldo_versato || 0;
             if (inputSaldo) inputSaldo.value = datiPrenotazioneCorrente.saldo || 0;
             if (inputStato) inputStato.value = datiPrenotazioneCorrente.stato || '';
+            const bozzaImpegnoAttivo = document.getElementById('bozzaImpegnoAttivo');
+            const bozzaDurataOre = document.getElementById('bozzaDurataOre');
+            if (bozzaImpegnoAttivo) {
+                bozzaImpegnoAttivo.checked = Boolean(datiPrenotazioneCorrente.bozza_scadenza_at);
+            }
+            if (bozzaDurataOre && datiPrenotazioneCorrente.bozza_scadenza_at) {
+                const scadenza = new Date(datiPrenotazioneCorrente.bozza_scadenza_at.replace(' ', 'T'));
+                const durataOre = (scadenza - new Date()) / 3600000;
+                bozzaDurataOre.value = durataOre > 36 ? '48' : '24';
+            }
             if (inputNote) inputNote.value = datiPrenotazioneCorrente.note || '';
             if (inputNumeroOspiti) inputNumeroOspiti.value = datiPrenotazioneCorrente.numero_ospiti || 1;
             window.aggiornaNottiPrenotazione?.();
@@ -301,6 +311,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const formPrenotazione = document.getElementById('formPrenotazione');
             if (formPrenotazione) {
                 formPrenotazione.dataset.editId = datiPrenotazioneCorrente.id;
+                formPrenotazione.dataset.originalArrival =
+                    datiPrenotazioneCorrente.dal || datiPrenotazioneCorrente.data_arrivo || '';
             }
             const inputIdPrenotazione = document.getElementById('prenotazione_id');
             if (inputIdPrenotazione) {

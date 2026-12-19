@@ -298,6 +298,16 @@ document.addEventListener('DOMContentLoaded', () => {
     // Variabile per tracciare se veniamo dal flusso "Nuova Prenotazione" della dashboard
     let avviaFlussoPrenotazione = false;
 
+    const modalClienteElement = document.getElementById('clienteModal');
+    modalClienteElement?.addEventListener('show.bs.modal', () => {
+        const infoAnagrafica = document.getElementById('infoAnagraficaPrenotazione');
+        if (!infoAnagrafica) return;
+        infoAnagrafica.classList.toggle(
+            'd-none',
+            form.getAttribute('data-provenienza') !== 'prenotazione'
+        );
+    });
+
     // Intercettiamo i click sui link o pulsanti che aprono la modale cliente
     document.querySelectorAll('[data-bs-target="#clienteModal"]').forEach(btn => {
         btn.addEventListener('click', function() {

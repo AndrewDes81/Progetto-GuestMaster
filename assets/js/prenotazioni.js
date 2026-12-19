@@ -11,13 +11,45 @@ document.addEventListener('DOMContentLoaded', () => {
     const saldoInput = document.getElementById('saldo');
     const numNottiDisplay = document.getElementById('numNottiDisplay');
     const statoInput = document.querySelector('#formPrenotazione [name="stato"]');
+    const bozzaImpegno = document.getElementById('bozzaImpegno');
+    const bozzaImpegnoAttivo = document.getElementById('bozzaImpegnoAttivo');
+    const bozzaDurata = document.getElementById('bozzaDurata');
+    const bozzaDurataOre = document.getElementById('bozzaDurataOre');
 
-    function aggiornaStatoCaparra() {
-        if (caparraInput && statoInput
-            && (parseFloat(caparraInput.value) || 0) > 0
-            && statoInput.value === 'PRENOTATA') {
-            statoInput.value = 'CAPARRA_VERSATA';
+    function aggiornaVisualizzazioneBozza() {
+        if (!bozzaImpegno) return;
+        const isBozza = statoInput?.value === 'BOZZA';
+        bozzaImpegno.classList.toggle('d-none', !isBozza);
+        if (bozzaDurata && bozzaImpegnoAttivo) {
+            bozzaDurata.classList.toggle('d-none', !bozzaImpegnoAttivo.checked);
         }
+    }
+
+    bozzaImpegnoAttivo?.addEventListener('change', aggiornaVisualizzazioneBozza);
+    document.querySelectorAll('#prenotazioneModal [data-bs-toggle="tooltip"]').forEach(elemento => {
+        if (window.bootstrap?.Tooltip) bootstrap.Tooltip.getOrCreateInstance(elemento);
+    });
+
+    function aggiornaStatoPrenotazione() {
+        if (!statoInput) return;
+        if (['CONCLUSA', 'ANNULLATA'].includes(statoInput.value)) return;
+
+        const totale = Math.round((parseFloat(costoTotaleInput?.value) || 0) * 100);
+        const caparra = Math.round((parseFloat(caparraInput?.value) || 0) * 100);
+        const saldoVersato = Math.round((parseFloat(saldoVersatoInput?.value) || 0) * 100);
+        const importoPagato = caparra + saldoVersato;
+
+        if (statoInput.value === 'BOZZA' && importoPagato === 0) {
+            aggiornaVisualizzazioneBozza();
+            return;
+        }
+
+        statoInput.value = totale > 0 && importoPagato >= totale
+            ? 'SALDO_PAGATO'
+            : importoPagato > 0
+                ? 'CAPARRA_VERSATA'
+                : 'PRENOTATA';
+        aggiornaVisualizzazioneBozza();
     }
 
     window.aggiornaNottiPrenotazione = function () {
@@ -37,8 +69,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function aggiornaLimiteCheckOut() {
         if (!dataArrivoInput || !dataPartenzaInput) return;
+        const oggi = new Date();
+        const oggiIso = [
+            oggi.getFullYear(),
+            String(oggi.getMonth() + 1).padStart(2, '0'),
+            String(oggi.getDate()).padStart(2, '0')
+        ].join('-');
+        const dataArrivoOriginale = formPrenotazione?.dataset.originalArrival || '';
+        dataArrivoInput.min = dataArrivoOriginale && dataArrivoOriginale < oggiIso
+            ? dataArrivoOriginale
+            : oggiIso;
         if (!dataArrivoInput.value) {
-            dataPartenzaInput.removeAttribute('min');
+            dataPartenzaInput.min = dataArrivoInput.min;
             return;
         }
 
@@ -120,6 +162,7 @@ document.addEventListener('DOMContentLoaded', () => {
         let saldo = totale - caparra - saldoVersato;
         if (saldo < 0) saldo = 0;
         saldoInput.value = saldo.toFixed(2);
+        aggiornaStatoPrenotazione();
     }
 
     async function verificaStatoPagamento() {
@@ -128,7 +171,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const totale = Math.round((parseFloat(costoTotaleInput.value) || 0) * 100);
         const caparra = Math.round((parseFloat(caparraInput.value) || 0) * 100);
         const saldoVersato = Math.round((parseFloat(saldoVersatoInput.value) || 0) * 100);
-        aggiornaStatoCaparra();
+        aggiornaStatoPrenotazione();
         const stato = statoInput?.value;
 
         if (caparra + saldoVersato > totale) {
@@ -136,12 +179,11 @@ document.addEventListener('DOMContentLoaded', () => {
             return false;
         }
 
-        if (['SALDO_PAGATO', 'CONCLUSA'].includes(stato) && caparra + saldoVersato < totale) {
-            await window.mostraMessaggio('Per impostare questo stato devi registrare il pagamento completo.', 'warning');
-            return false;
-        }
-
         if (stato === 'CONCLUSA') {
+            if (caparra + saldoVersato < totale) {
+                await window.mostraMessaggio('Per impostare questo stato devi registrare il pagamento completo.', 'warning');
+                return false;
+            }
             const oggi = new Date();
             const dataOggi = [
                 oggi.getFullYear(),
@@ -170,7 +212,8 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('prenotazioneModal')?.addEventListener('show.bs.modal', () => {
         aggiornaLimiteCheckOut();
         window.aggiornaNottiPrenotazione();
-        aggiornaStatoCaparra();
+        aggiornaStatoPrenotazione();
+        aggiornaVisualizzazioneBozza();
     });
 
     costoListinoInput?.addEventListener('input', calcolaTotaleScontato);
@@ -178,18 +221,107 @@ document.addEventListener('DOMContentLoaded', () => {
     if (caparraInput) {
         caparraInput.addEventListener('input', () => {
             calcolaSaldo();
-            aggiornaStatoCaparra();
+            aggiornaStatoPrenotazione();
         });
-        saldoVersatoInput?.addEventListener('input', calcolaSaldo);
+        saldoVersatoInput?.addEventListener('input', () => {
+            calcolaSaldo();
+            aggiornaStatoPrenotazione();
+        });
     }
-    statoInput?.addEventListener('change', aggiornaStatoCaparra);
+    scontoPercentualeInput?.addEventListener('input', aggiornaStatoPrenotazione);
+    costoTotaleInput?.addEventListener('input', aggiornaStatoPrenotazione);
+    statoInput?.addEventListener('change', () => {
+        if (!['CONCLUSA', 'ANNULLATA'].includes(statoInput.value)) {
+            aggiornaStatoPrenotazione();
+        }
+        aggiornaVisualizzazioneBozza();
+    });
 
     // Gestione invio form di prenotazione
     const formPrenotazione = document.getElementById('formPrenotazione');
     if (!formPrenotazione) return;
 
+    async function apriFormClientePrenotazione(clienteId, messaggio, campiMancanti = []) {
+        const formCliente = document.getElementById('formCliente');
+        const modalClienteEl = document.getElementById('clienteModal');
+        if (!formCliente || !modalClienteEl) return;
+
+        formCliente.reset();
+        formCliente.setAttribute('data-provenienza', 'prenotazione');
+        const infoAnagrafica = document.getElementById('infoAnagraficaPrenotazione');
+        if (infoAnagrafica) infoAnagrafica.classList.remove('d-none');
+        const clienteIdModale = document.getElementById('clienteIdModale');
+        if (clienteIdModale) clienteIdModale.value = clienteId || '';
+
+        if (clienteId) {
+            try {
+                const response = await fetch(`php/clienti/get_cliente.php?id=${encodeURIComponent(clienteId)}`);
+                const cliente = await response.json();
+                if (!cliente.error) {
+                    const campi = {
+                        nome: cliente.nome,
+                        cognome: cliente.cognome,
+                        codice_fiscale: cliente.codice_fiscale,
+                        sesso: cliente.sesso,
+                        data_nascita: cliente.data_nascita,
+                        luogo_nascita: cliente.luogo_nascita,
+                        provincia_nascita: cliente.provincia_nascita,
+                        tipo_documento: cliente.tipo_documento,
+                        numero_documento: cliente.numero_documento,
+                        rilasciato_da: cliente.rilasciato_da,
+                        data_scadenza: cliente.data_scadenza,
+                        email: cliente.email,
+                        cellulare: cliente.cellulare,
+                        indirizzo: cliente.indirizzo,
+                        citta: cliente.citta,
+                        provincia_residenza: cliente.provincia_residenza,
+                        note: cliente.note
+                    };
+                    Object.entries(campi).forEach(([id, valore]) => {
+                        const campo = document.getElementById(id);
+                        if (campo) campo.value = valore || '';
+                    });
+                }
+            } catch (error) {
+                console.error('Impossibile caricare i dati del cliente:', error);
+            }
+        }
+
+        const esitoCliente = document.getElementById('esitoCliente');
+        if (esitoCliente) {
+            const elenco = campiMancanti.length
+                ? `<div class="mt-1"><strong>Dati da completare:</strong> ${campiMancanti.join(', ')}</div>`
+                : '';
+            esitoCliente.innerHTML =
+                `<div class="alert alert-warning py-2 mb-2">${messaggio || 'Completa i dati anagrafici del cliente.'}${elenco}</div>`;
+        }
+
+        bootstrap.Modal.getOrCreateInstance(modalClienteEl).show();
+    }
+
     formPrenotazione.addEventListener('submit', async function (e) {
         e.preventDefault();
+        const oggi = new Date();
+        const oggiIso = [
+            oggi.getFullYear(),
+            String(oggi.getMonth() + 1).padStart(2, '0'),
+            String(oggi.getDate()).padStart(2, '0')
+        ].join('-');
+        if (dataArrivoInput?.value < oggiIso
+            && dataArrivoInput.value !== this.dataset.originalArrival) {
+            await window.mostraMessaggio('La data di check-in non può essere nel passato.', 'warning');
+            dataArrivoInput.focus();
+            return;
+        }
+        const stato = statoInput?.value;
+        const clienteId = document.getElementById('prenotazione_cliente_id')?.value;
+        if (stato === 'SALDO_PAGATO' && !clienteId) {
+            await apriFormClientePrenotazione(
+                null,
+                'Seleziona o registra un cliente prima di confermare la prenotazione.'
+            );
+            return;
+        }
         if (!(await verificaStatoPagamento())) return;
         if (!window.impostaStatoInvioForm(this, true)) return;
 
@@ -226,6 +358,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 this.reset();
                 delete this.dataset.editId;
+                delete this.dataset.originalArrival;
 
                 setTimeout(() => {
                     document.body.classList.remove('modal-open');
@@ -243,10 +376,18 @@ document.addEventListener('DOMContentLoaded', () => {
                 location.reload();
 
             } else {
-                await window.mostraMessaggio(
-                    result.message || result.error || 'Errore durante il salvataggio della prenotazione.',
-                    'error'
-                );
+                if (result.error_code === 'ANAGRAFICA_INCOMPLETA') {
+                    await apriFormClientePrenotazione(
+                        result.cliente_id,
+                        result.message || 'Completa i dati anagrafici del cliente.',
+                        result.campi_mancanti || []
+                    );
+                } else {
+                    await window.mostraMessaggio(
+                        result.message || result.error || 'Errore durante il salvataggio della prenotazione.',
+                        'error'
+                    );
+                }
             }
 
         } catch (error) {

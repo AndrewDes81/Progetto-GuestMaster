@@ -50,39 +50,16 @@ try {
     $provinciaResidenza = $testoMaiuscolo($_POST['provincia_residenza'] ?? '');
     $note               = $testoMaiuscolo($_POST['note'] ?? '');
 
-    $campiObbligatori = [
-        'Nome' => $nome,
-        'Cognome' => $cognome,
-        'Codice fiscale' => $codiceFiscale,
-        'Sesso' => $sesso,
-        'Data di nascita' => $dataNascita,
-        'Luogo di nascita' => $luogoNascita,
-        'Provincia di nascita' => $provinciaNascita,
-        'Tipo documento' => $tipoDocumento,
-        'Numero documento' => $numeroDocumento,
-        'Rilasciato da' => $rilasciatoDa,
-        'Data di scadenza del documento' => $dataScadenza,
-        'Email' => $email,
-        'Cellulare' => $cellulare,
-        'Indirizzo' => $indirizzo,
-        'Comune di residenza' => $citta,
-        'Provincia di residenza' => $provinciaResidenza,
-    ];
-    foreach ($campiObbligatori as $campo => $valore) {
-        if (trim((string)$valore) === '') {
-            throw new Exception($campo . ' è obbligatorio.');
-        }
-    }
-
-    if (!in_array($sesso, ['M', 'F'], true)) {
+    if ($sesso !== '' && !in_array($sesso, ['M', 'F'], true)) {
         throw new Exception('Seleziona un valore valido per il sesso.');
     }
 
-    if (strlen($provinciaNascita) !== 2 || strlen($provinciaResidenza) !== 2) {
+    if (($provinciaNascita !== '' && strlen($provinciaNascita) !== 2)
+        || ($provinciaResidenza !== '' && strlen($provinciaResidenza) !== 2)) {
         throw new Exception('Le province devono essere indicate con la sigla di due lettere.');
     }
 
-    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+    if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
         throw new Exception('Email non valida.');
     }
 

@@ -27,10 +27,9 @@ try {
     // 1. Verifica cliente e stanza nel tenant corrente
     // --------------------------------------------------------
     $clienteId = !empty($input['cliente_id']) ? intval($input['cliente_id']) : null;
-    if (!$clienteId) {
-        throw new Exception('Seleziona o registra un cliente prima di salvare la prenotazione.');
+    if ($clienteId) {
+        guestmaster_require_owned_client($clienteId, $utente);
     }
-    guestmaster_require_owned_client($clienteId, $utente);
 
     $stanzaId = isset($input['stanza_id']) ? (int)$input['stanza_id'] : 0;
     $stmtStanza = $pdo->prepare(
@@ -74,13 +73,26 @@ try {
         : 0;
     $stato = $isAmministratore
         ? validaStatoPagamentoPrenotazione(
-            $input['stato'] ?? 'PRENOTATA',
+            $input['stato'] ?? 'BOZZA',
             $prezzoTotaleCentesimi,
             $caparraCentesimi,
             $saldoVersatoCentesimi,
             $dataPartenza
         )
-        : 'PRENOTATA';
+        : validaStatoPagamentoPrenotazione(
+            $input['stato'] ?? 'BOZZA',
+            0,
+            0,
+            0,
+            $dataPartenza
+        );
+    if ($stato === 'SALDO_PAGATO') {
+        verificaAnagraficaCompletaCliente($pdo, $clienteId, $amministratoreId);
+    }
+    $bozzaScadenza = validaScadenzaBozzaPrenotazione(
+        $stato,
+        array_key_exists('bozza_impegno', $input) ? ($input['bozza_durata_ore'] ?? 24) : null
+    );
     $saldoCentesimi = max(0, $prezzoTotaleCentesimi - $caparraCentesimi - $saldoVersatoCentesimi);
 
     $pdo->beginTransaction();
@@ -93,11 +105,11 @@ try {
     $sqlPrenotazione = "INSERT INTO prenotazioni (
         cliente_id, stanza_id, data_arrivo, data_partenza, numero_ospiti,
         prezzo_listino, sconto_percentuale, prezzo_totale,
-        caparra, saldo_versato, saldo, stato, note
+        caparra, saldo_versato, saldo, stato, bozza_scadenza_at, note
     ) VALUES (
         :cliente_id, :stanza_id, :data_arrivo, :data_partenza, :numero_ospiti,
         :prezzo_listino, :sconto_percentuale, :prezzo_totale,
-        :caparra, :saldo_versato, :saldo, :stato, :note
+        :caparra, :saldo_versato, :saldo, :stato, :bozza_scadenza_at, :note
     )";
 
     $stmtPren = $pdo->prepare($sqlPrenotazione);
@@ -114,6 +126,7 @@ try {
         ':saldo_versato' => prenotazioneImportoDaCentesimi($saldoVersatoCentesimi),
         ':saldo'         => prenotazioneImportoDaCentesimi($saldoCentesimi),
         ':stato'          => $stato,
+        ':bozza_scadenza_at' => $bozzaScadenza,
         ':note'          => $input['note'] ?? ''
     ]);
 
@@ -131,8 +144,14 @@ try {
     if ($pdo->inTransaction()) {
         $pdo->rollBack();
     }
-    echo json_encode([
+    $risposta = [
         'success' => false,
         'message' => $e->getMessage()
-    ]);
+    ];
+    if ($e instanceof GuestmasterAnagraficaIncompletaException) {
+        $risposta['error_code'] = 'ANAGRAFICA_INCOMPLETA';
+        $risposta['cliente_id'] = $e->clienteId;
+        $risposta['campi_mancanti'] = $e->campiMancanti;
+    }
+    echo json_encode($risposta);
 }

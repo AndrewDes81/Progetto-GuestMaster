@@ -20,7 +20,7 @@ try {
                     s.nome_stanza, st.nome AS struttura_nome,
                     st.indirizzo AS struttura_indirizzo, st.citta AS struttura_citta,
                     p.data_arrivo AS dal, p.data_partenza AS al,
-                    p.numero_ospiti $importi, p.stato, p.note,
+                    p.numero_ospiti $importi, p.stato, p.bozza_scadenza_at, p.note,
                     c.id AS cliente_dati_id, c.nome AS cliente_nome,
                     c.cognome AS cliente_cognome, c.codice_fiscale AS cliente_codice_fiscale,
                     c.cellulare AS cliente_cellulare, c.email AS cliente_email,

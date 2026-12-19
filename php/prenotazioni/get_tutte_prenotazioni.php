@@ -6,7 +6,7 @@ $utente = guestmaster_require_api_user();
 try {
     $sql = "SELECT p.id, p.cliente_id, p.stanza_id, p.data_arrivo AS dal,
                    p.data_partenza AS al, p.numero_ospiti,
-                   p.prezzo_totale AS costo_totale, p.caparra, p.stato, p.note
+                   p.prezzo_totale AS costo_totale, p.caparra, p.stato, p.bozza_scadenza_at, p.note
             FROM prenotazioni p
             JOIN stanze s ON s.id = p.stanza_id
             JOIN strutture st ON st.id = s.struttura_id
