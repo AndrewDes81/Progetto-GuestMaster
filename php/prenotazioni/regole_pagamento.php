@@ -177,7 +177,10 @@ function verificaDisponibilitaStanza($pdo, $stanzaId, $dataArrivo, $dataPartenza
               AND UPPER(REPLACE(REPLACE(COALESCE(p.stato, ''), ' ', '_'), '-', '_')) <> 'ANNULLATA'
               AND (
                     UPPER(REPLACE(REPLACE(COALESCE(p.stato, ''), ' ', '_'), '-', '_')) <> 'BOZZA'
-                    OR (p.bozza_scadenza_at IS NOT NULL AND p.bozza_scadenza_at > UTC_TIMESTAMP())
+                    OR COALESCE(
+                        p.bozza_scadenza_at,
+                        DATE_ADD(p.data_creazione, INTERVAL 24 HOUR)
+                    ) > UTC_TIMESTAMP()
                   )";
     $parametri = [
         ':stanza_id' => $stanzaId,

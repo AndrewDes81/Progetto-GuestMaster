@@ -28,16 +28,20 @@ $inizioMeseProssimo = (new DateTimeImmutable($inizioMese, $fusoOrario))
 // Leggiamo le prenotazioni dal database, unica fonte dei dati
 $prenotazioni = [];
 $erroreCaricamentoPrenotazioni = false;
+$stanzePlanner = [];
+$erroreCaricamentoPlanner = false;
 try {
     $strutturaSelezionata = isset($_GET['struttura_id']) ? $_GET['struttura_id'] : 'all';
     $importi = $utente['ruolo'] === 'amministratore'
         ? ', p.prezzo_totale AS costo_totale, p.caparra, p.saldo'
         : '';
-    $sql = "SELECT p.id, p.cliente_id, p.stanza_id,
+    $sql = "SELECT p.id, p.cliente_id, p.stanza_id, s.struttura_id,
                    p.data_arrivo AS dal, p.data_partenza AS al,
                    p.numero_ospiti, s.nome_stanza,
                    st.nome AS struttura_nome, c.nome AS cliente_nome,
-                   c.cognome AS cliente_cognome $importi, p.stato, p.note
+                   c.cognome AS cliente_cognome $importi, p.stato,
+                   COALESCE(p.bozza_scadenza_at, DATE_ADD(p.data_creazione, INTERVAL 24 HOUR)) AS bozza_scadenza_at,
+                   p.note
             FROM prenotazioni p
             JOIN stanze s ON s.id = p.stanza_id
             JOIN strutture st ON st.id = s.struttura_id
@@ -61,7 +65,28 @@ try {
 } catch (PDOException $e) {
     error_log('Unable to load calendar reservations: ' . $e->getMessage());
     $erroreCaricamentoPrenotazioni = true;
+    $erroreCaricamentoPlanner = true;
     $prenotazioni = [];
+}
+
+try {
+    $sqlStanze = "SELECT s.id, s.struttura_id, s.nome_stanza, st.nome AS struttura_nome
+                  FROM stanze s
+                  JOIN strutture st ON st.id = s.struttura_id
+                  WHERE st.amministratore_id = :planner_amministratore_id";
+    $paramsStanze = [':planner_amministratore_id' => $amministratoreId];
+    if ($strutturaSelezionata !== '' && $strutturaSelezionata !== 'all') {
+        $sqlStanze .= ' AND s.struttura_id = :planner_struttura_id';
+        $paramsStanze[':planner_struttura_id'] = (int)$strutturaSelezionata;
+    }
+    $sqlStanze .= ' ORDER BY st.nome, s.nome_stanza';
+    $stmtStanze = $pdo->prepare($sqlStanze);
+    $stmtStanze->execute($paramsStanze);
+    $stanzePlanner = $stmtStanze->fetchAll(PDO::FETCH_ASSOC);
+} catch (PDOException $e) {
+    error_log('Unable to load rooms for calendar planner: ' . $e->getMessage());
+    $erroreCaricamentoPlanner = true;
+    $stanzePlanner = [];
 }
 
 $prenotazioniAgenda = array_values(array_filter(
@@ -73,6 +98,21 @@ $prenotazioniAgenda = array_values(array_filter(
 usort($prenotazioniAgenda, static function ($a, $b) {
     return [$a['dal'], $a['al'], $a['id']] <=> [$b['dal'], $b['al'], $b['id']];
 });
+$oraUtc = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+$prenotazioniPlanner = array_values(array_filter(
+    $prenotazioniAgenda,
+    static function ($prenotazione) use ($oraUtc) {
+        $stato = strtoupper(str_replace([' ', '-'], '_', (string)($prenotazione['stato'] ?? '')));
+        if ($stato === 'ANNULLATA') {
+            return false;
+        }
+        if ($stato === 'BOZZA') {
+            $scadenza = $prenotazione['bozza_scadenza_at'] ?? null;
+            return $scadenza !== null && $scadenza > $oraUtc->format('Y-m-d H:i:s');
+        }
+        return true;
+    }
+));
 ?>
 
 <div class="calendar-wrapper">
@@ -93,6 +133,9 @@ usort($prenotazioniAgenda, static function ($a, $b) {
         </button>
         <button type="button" class="btn btn-outline-primary" id="calendarAgendaToggle" aria-controls="calendarAgendaView" aria-pressed="false">
             <i class="bi bi-list-ul me-1" aria-hidden="true"></i> Agenda
+        </button>
+        <button type="button" class="btn btn-outline-primary" id="calendarPlannerToggle" aria-controls="calendarPlannerView" aria-pressed="false">
+            <i class="bi bi-grid-3x3 me-1" aria-hidden="true"></i> Planner
         </button>
     </div>
 
@@ -319,6 +362,58 @@ usort($prenotazioniAgenda, static function ($a, $b) {
                     </span>
                 </button>
             <?php endforeach; ?>
+        <?php endif; ?>
+    </div>
+
+    <div id="calendarPlannerView"
+         class="calendar-planner"
+         data-year="<?= (int)$anno ?>"
+         data-month="<?= (int)$mese ?>"
+         data-today="<?= htmlspecialchars($oggi, ENT_QUOTES, 'UTF-8') ?>"
+         hidden>
+        <?php if ($erroreCaricamentoPlanner): ?>
+            <div class="alert alert-danger" role="alert">
+                Non è stato possibile caricare le camere per il planner.
+            </div>
+        <?php elseif (empty($stanzePlanner)): ?>
+            <div class="calendar-planner-empty">
+                <i class="bi bi-house" aria-hidden="true"></i>
+                <span>Non ci sono camere disponibili per questa struttura.</span>
+            </div>
+        <?php else: ?>
+            <div class="calendar-planner-legend" aria-label="Legenda planner">
+                <span><i class="planner-dot planner-dot-libera"></i>Disponibile · clicca per creare</span>
+                <span><i class="planner-dot planner-dot-prenotata"></i>Prenotata</span>
+                <span><i class="planner-dot planner-dot-caparra"></i>Caparra versata</span>
+                <span><i class="planner-dot planner-dot-saldo"></i>Saldo pagato</span>
+                <span><i class="planner-dot planner-dot-conclusa"></i>Conclusa</span>
+                <span><i class="planner-dot planner-dot-bozza"></i>Bozza impegnata</span>
+            </div>
+            <div class="calendar-planner-desktop">
+                <div class="calendar-planner-scroll">
+                    <table class="calendar-planner-table">
+                        <thead>
+                            <tr>
+                                <th scope="col" class="planner-date-heading">Giorno</th>
+                                <?php foreach ($stanzePlanner as $stanzaPlanner): ?>
+                                    <th scope="col" class="planner-room-heading">
+                                        <span><?= htmlspecialchars($stanzaPlanner['struttura_nome'], ENT_QUOTES, 'UTF-8') ?></span>
+                                        <strong><?= htmlspecialchars($stanzaPlanner['nome_stanza'], ENT_QUOTES, 'UTF-8') ?></strong>
+                                    </th>
+                                <?php endforeach; ?>
+                            </tr>
+                        </thead>
+                        <tbody id="calendarPlannerRows"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div id="calendarPlannerMobile" class="calendar-planner-mobile"></div>
+            <script type="application/json" id="calendarPlannerData"><?=
+                json_encode(
+                    ['rooms' => $stanzePlanner, 'bookings' => $prenotazioniPlanner],
+                    JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT
+                )
+            ?></script>
         <?php endif; ?>
     </div>
 

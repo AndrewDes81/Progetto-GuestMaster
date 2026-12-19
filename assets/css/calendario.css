@@ -386,6 +386,367 @@
     color: #6c757d;
 }
 
+.calendar-planner[hidden] {
+    display: none !important;
+}
+
+.calendar-wrapper.calendar-planner-active {
+    max-width: none;
+}
+
+.calendar-planner-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem 0.85rem;
+    margin-bottom: 0.75rem;
+    color: #64748b;
+    font-size: 0.72rem;
+}
+
+.calendar-planner-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+
+.planner-dot {
+    width: 0.7rem;
+    height: 0.7rem;
+    border: 1px solid rgba(36, 59, 83, 0.12);
+    border-radius: 50%;
+}
+
+.planner-dot-prenotata,
+.planner-status-prenotata {
+    color: #19496c;
+    background: #eaf2f8;
+}
+
+.planner-dot-caparra,
+.planner-status-caparra_versata {
+    color: #6a4300;
+    background: #fff3db;
+}
+
+.planner-dot-saldo,
+.planner-status-saldo_pagato {
+    color: #175b3c;
+    background: #e7f3ec;
+}
+
+.planner-dot-conclusa,
+.planner-status-conclusa {
+    color: #34495e;
+    background: #eef1f4;
+}
+
+.planner-dot-bozza,
+.planner-status-bozza {
+    color: #513978;
+    background: #f0eafa;
+}
+
+.planner-dot-libera {
+    background: #e7f3ec;
+}
+
+.calendar-planner-scroll {
+    max-height: min(68vh, 52rem);
+    overflow: auto;
+    border: 1px solid #dbe3eb;
+    border-radius: 0.65rem;
+    overscroll-behavior: contain;
+}
+
+.calendar-planner-table {
+    width: max-content;
+    min-width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    color: #243b53;
+    font-size: 0.78rem;
+}
+
+.calendar-planner-table th,
+.calendar-planner-table td {
+    min-width: 8.5rem;
+    height: 2.7rem;
+    padding: 0;
+    border-right: 1px solid #e1e8ef;
+    border-bottom: 1px solid #e1e8ef;
+}
+
+.calendar-planner-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    height: 3.2rem;
+    padding: 0.35rem 0.5rem;
+    background: #f8fafc;
+    text-align: center;
+}
+
+.calendar-planner-table .planner-date-heading,
+.calendar-planner-table .planner-date-cell {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    width: 5.2rem;
+    min-width: 5.2rem;
+    max-width: 5.2rem;
+    text-align: center;
+    background: #f8fafc;
+}
+
+.calendar-planner-table .planner-date-heading {
+    z-index: 4;
+}
+
+.planner-room-heading span,
+.planner-room-heading strong {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.planner-room-heading span {
+    color: #64748b;
+    font-size: 0.65rem;
+    font-weight: 500;
+}
+
+.planner-date-cell strong,
+.planner-date-cell span {
+    display: block;
+}
+
+.planner-date-cell span {
+    color: #64748b;
+    font-size: 0.66rem;
+    font-weight: 500;
+    text-transform: capitalize;
+}
+
+.calendar-planner-table tr.planner-day-today .planner-date-cell {
+    color: #fff;
+    background: var(--gm-primary);
+}
+
+.calendar-planner-table tr.planner-day-today .planner-date-cell span {
+    color: #e8f1f8;
+}
+
+.planner-cell {
+    min-width: 8.5rem;
+    background: #fff;
+}
+
+.planner-cell-free {
+    background: #fbfefc;
+}
+
+.planner-cell-past {
+    color: #cbd5e1;
+    background: #f8fafc;
+    text-align: center;
+}
+
+.planner-free-slot {
+    display: grid;
+    width: 100%;
+    min-height: 2.7rem;
+    place-items: center;
+    border: 0;
+    color: #94a3b8;
+    background: transparent;
+    opacity: 0.35;
+    transition: opacity 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.planner-cell-free:hover .planner-free-slot,
+.planner-free-slot:focus-visible {
+    color: var(--gm-primary);
+    background: #f0f6fb;
+    opacity: 1;
+}
+
+.planner-free-slot:focus-visible {
+    outline: 2px solid var(--gm-primary);
+    outline-offset: -2px;
+}
+
+.planner-booking {
+    display: flex;
+    width: 100%;
+    min-height: 2.65rem;
+    align-items: center;
+    overflow: hidden;
+    padding: 0.3rem 0.45rem;
+    border: 0;
+    border-left: 3px solid currentColor;
+    border-radius: 0;
+    text-align: left;
+}
+
+.planner-booking-start {
+    border-top-left-radius: 0.35rem;
+    border-top-right-radius: 0.35rem;
+}
+
+.planner-booking-end {
+    border-bottom-left-radius: 0.35rem;
+    border-bottom-right-radius: 0.35rem;
+}
+
+.planner-booking-name,
+.planner-booking-continuation {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.planner-booking-name {
+    font-weight: 650;
+}
+
+.planner-booking-continuation {
+    color: rgba(36, 59, 83, 0.5);
+    letter-spacing: 0.15em;
+}
+
+.calendar-planner-mobile {
+    display: none;
+}
+
+.planner-mobile-day {
+    margin-bottom: 0.65rem;
+    padding: 0.7rem;
+    border: 1px solid #e1e8ef;
+    border-radius: 0.75rem;
+    background: #fff;
+}
+
+.planner-mobile-day-today {
+    border-color: var(--gm-primary);
+    box-shadow: 0 0 0 1px var(--gm-primary);
+}
+
+.planner-mobile-day-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.55rem;
+    text-transform: capitalize;
+}
+
+.planner-mobile-day-header span {
+    color: #64748b;
+    font-size: 0.72rem;
+    white-space: nowrap;
+}
+
+.planner-mobile-bookings {
+    display: grid;
+    gap: 0.35rem;
+}
+
+.planner-mobile-booking {
+    display: grid;
+    width: 100%;
+    grid-template-columns: minmax(4rem, auto) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.55rem 0.65rem;
+    border: 0;
+    border-left: 4px solid currentColor;
+    border-radius: 0.4rem;
+    text-align: left;
+}
+
+.planner-mobile-room {
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+.planner-mobile-guest {
+    overflow: hidden;
+    font-size: 0.78rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.planner-mobile-status {
+    font-size: 0.65rem;
+    text-align: right;
+    text-transform: capitalize;
+    white-space: nowrap;
+}
+
+.planner-mobile-no-bookings {
+    padding: 0.25rem 0;
+    color: #94a3b8;
+    font-size: 0.75rem;
+}
+
+.planner-mobile-availability {
+    margin-top: 0.45rem;
+    color: #29577b;
+    font-size: 0.75rem;
+}
+
+.planner-mobile-availability summary {
+    width: fit-content;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.planner-mobile-free-rooms {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    padding-top: 0.45rem;
+}
+
+.planner-free-room {
+    display: inline-flex;
+    min-height: 1.8rem;
+    align-items: center;
+    padding: 0.25rem 0.5rem;
+    border: 1px solid #dce8df;
+    border-radius: 2rem;
+    color: #176b48;
+    background: #f2faf5;
+    font-size: 0.7rem;
+}
+
+.planner-free-room-action {
+    cursor: pointer;
+}
+
+.planner-free-room-action:hover,
+.planner-free-room-action:focus-visible {
+    border-color: #176b48;
+    background: #e4f3eb;
+}
+
+.calendar-planner-empty {
+    display: flex;
+    min-height: 10rem;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    color: #64748b;
+    text-align: center;
+}
+
+.calendar-planner-empty i {
+    color: #8aa6bd;
+    font-size: 2rem;
+}
+
 /* Responsive per smartphone */
 @media (max-width: 576px) {
     .calendar-wrapper {
@@ -412,5 +773,28 @@
     .calendar-event {
         padding: 0.06rem 0.18rem;
         font-size: 0.52rem;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .calendar-planner-desktop {
+        display: none;
+    }
+
+    .calendar-planner-mobile {
+        display: block;
+        max-height: 70vh;
+        overflow-y: auto;
+        padding: 0.1rem 0.1rem 0.5rem;
+        overscroll-behavior: contain;
+    }
+
+    .calendar-planner-legend {
+        gap: 0.35rem 0.6rem;
+        font-size: 0.66rem;
+    }
+
+    .planner-mobile-day {
+        padding: 0.6rem;
     }
 }

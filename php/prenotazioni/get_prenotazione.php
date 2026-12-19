@@ -20,7 +20,14 @@ try {
                     s.nome_stanza, st.nome AS struttura_nome,
                     st.indirizzo AS struttura_indirizzo, st.citta AS struttura_citta,
                     p.data_arrivo AS dal, p.data_partenza AS al,
-                    p.numero_ospiti $importi, p.stato, p.bozza_scadenza_at, p.note,
+                    p.numero_ospiti $importi, p.stato,
+                    CASE
+                        WHEN p.bozza_scadenza_at IS NOT NULL THEN p.bozza_scadenza_at
+                        WHEN DATE_ADD(p.data_creazione, INTERVAL 24 HOUR) > UTC_TIMESTAMP()
+                            THEN DATE_ADD(p.data_creazione, INTERVAL 24 HOUR)
+                        ELSE NULL
+                    END AS bozza_scadenza_at,
+                    p.note,
                     c.id AS cliente_dati_id, c.nome AS cliente_nome,
                     c.cognome AS cliente_cognome, c.codice_fiscale AS cliente_codice_fiscale,
                     c.cellulare AS cliente_cellulare, c.email AS cliente_email,

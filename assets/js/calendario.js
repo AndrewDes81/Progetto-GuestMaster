@@ -129,29 +129,268 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const calendarGrid = document.getElementById('calendarGridView');
     const calendarAgenda = document.getElementById('calendarAgendaView');
+    const calendarPlanner = document.getElementById('calendarPlannerView');
+    const calendarWrapper = document.querySelector('.calendar-wrapper');
     const calendarGridToggle = document.getElementById('calendarGridToggle');
     const calendarAgendaToggle = document.getElementById('calendarAgendaToggle');
+    const calendarPlannerToggle = document.getElementById('calendarPlannerToggle');
+    const calendarPlannerRows = document.getElementById('calendarPlannerRows');
+    const calendarPlannerMobile = document.getElementById('calendarPlannerMobile');
+
+    function normalizzaStatoPlanner(stato) {
+        const normalizzato = String(stato || 'PRENOTATA').trim().toUpperCase().replace(/[ -]/g, '_');
+        return {
+            CONFERMATA: 'PRENOTATA',
+            SALDO_VERSATO: 'SALDO_PAGATO',
+            COMPLETATA: 'CONCLUSA'
+        }[normalizzato] || normalizzato;
+    }
+
+    function renderPlanner() {
+        const datiElement = document.getElementById('calendarPlannerData');
+        if (!calendarPlanner || !datiElement || !calendarPlannerRows || !calendarPlannerMobile) return;
+
+        try {
+            const dati = JSON.parse(datiElement.textContent);
+            const stanze = dati.rooms || [];
+            const prenotazioni = dati.bookings || [];
+            const anno = Number(calendarPlanner.dataset.year);
+            const mese = Number(calendarPlanner.dataset.month);
+            const oggi = calendarPlanner.dataset.today;
+            const numeroGiorni = new Date(anno, mese, 0).getDate();
+            const occupazioni = new Map();
+            const dataIso = giorno => `${anno}-${String(mese).padStart(2, '0')}-${String(giorno).padStart(2, '0')}`;
+            const inizioMeseProssimo = new Date(Date.UTC(anno, mese, 1)).toISOString().slice(0, 10);
+            const aggiungiGiorni = (data, giorni) => {
+                const valore = new Date(`${data}T00:00:00Z`);
+                valore.setUTCDate(valore.getUTCDate() + giorni);
+                return valore.toISOString().slice(0, 10);
+            };
+            const etichettaData = data => new Intl.DateTimeFormat('it-IT', {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long'
+            }).format(new Date(`${data}T12:00:00`));
+
+            prenotazioni.forEach(prenotazione => {
+                const inizio = prenotazione.dal < dataIso(1) ? dataIso(1) : prenotazione.dal;
+                const fine = prenotazione.al > inizioMeseProssimo ? inizioMeseProssimo : prenotazione.al;
+                for (let data = inizio; data < fine; data = aggiungiGiorni(data, 1)) {
+                    const chiave = `${prenotazione.stanza_id}:${data}`;
+                    if (!occupazioni.has(chiave)) occupazioni.set(chiave, []);
+                    occupazioni.get(chiave).push(prenotazione);
+                }
+            });
+
+            const righeDesktop = [];
+            const giorniMobile = [];
+            for (let giorno = 1; giorno <= numeroGiorni; giorno += 1) {
+                const data = dataIso(giorno);
+                const dataLabel = etichettaData(data);
+                const classOggi = data === oggi ? ' planner-day-today' : '';
+                const celle = stanze.map(stanza => {
+                    const prenotazioniGiorno = occupazioni.get(`${stanza.id}:${data}`) || [];
+                    if (!prenotazioniGiorno.length) {
+                        if (data < oggi) {
+                            return '<td class="planner-cell planner-cell-past"><span aria-hidden="true">·</span></td>';
+                        }
+                        return `<td class="planner-cell planner-cell-free">
+                            <button type="button" class="planner-free-slot" data-planner-new
+                                data-stanza-id="${escapHtml(stanza.id)}" data-date="${data}"
+                                aria-label="Crea prenotazione per ${escapHtml(stanza.nome_stanza)}, ${escapHtml(dataLabel)}">
+                                <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                            </button>
+                        </td>`;
+                    }
+
+                    return `<td class="planner-cell planner-cell-booked">
+                        ${prenotazioniGiorno.map(prenotazione => {
+                            const stato = normalizzaStatoPlanner(prenotazione.stato);
+                            const ospite = [prenotazione.cliente_nome, prenotazione.cliente_cognome]
+                                .filter(Boolean).join(' ') || 'Cliente non associato';
+                            const nomeStanza = prenotazione.nome_stanza || stanza.nome_stanza;
+                            const inizioPrenotazione = prenotazione.dal === data;
+                            const ultimaNotte = aggiungiGiorni(prenotazione.al, -1) === data;
+                            const continuaDaPrima = prenotazione.dal < dataIso(1) && data === dataIso(1);
+                            const mostraNome = inizioPrenotazione || continuaDaPrima;
+                            const testo = mostraNome
+                                ? `<span class="planner-booking-name">${continuaDaPrima ? '← ' : ''}${escapHtml(ospite)}</span>`
+                                : '<span class="planner-booking-continuation" aria-hidden="true">···</span>';
+                            const etichetta = `${nomeStanza}, ${ospite}, ${stato.replace(/_/g, ' ')}, dal ${prenotazione.dal} al ${prenotazione.al}`;
+                            return `<button type="button"
+                                class="planner-booking planner-status-${stato.toLowerCase()}${inizioPrenotazione ? ' planner-booking-start' : ''}${ultimaNotte ? ' planner-booking-end' : ''}"
+                                data-prenotazione-ids="${escapHtml(prenotazione.id)}"
+                                title="${escapHtml(etichetta)}"
+                                aria-label="${escapHtml(etichetta)}">
+                                ${testo}
+                            </button>`;
+                        }).join('')}
+                    </td>`;
+                }).join('');
+
+                righeDesktop.push(`<tr class="${classOggi}">
+                    <th scope="row" class="planner-date-cell">
+                        <strong>${giorno}</strong>
+                        <span>${new Intl.DateTimeFormat('it-IT', { weekday: 'short' }).format(new Date(`${data}T12:00:00`))}</span>
+                    </th>
+                    ${celle}
+                </tr>`);
+
+                const prenotazioniGiorno = stanze.flatMap(stanza =>
+                    (occupazioni.get(`${stanza.id}:${data}`) || []).map(prenotazione => ({ stanza, prenotazione }))
+                );
+                const stanzeOccupate = new Set(prenotazioniGiorno.map(item => String(item.stanza.id)));
+                const stanzeLibere = stanze.filter(stanza => !stanzeOccupate.has(String(stanza.id)));
+                const schedePrenotazioni = prenotazioniGiorno.map(({ stanza, prenotazione }) => {
+                    const stato = normalizzaStatoPlanner(prenotazione.stato);
+                    const ospite = [prenotazione.cliente_nome, prenotazione.cliente_cognome]
+                        .filter(Boolean).join(' ') || 'Cliente non associato';
+                    const etichetta = `${stanza.nome_stanza} · ${ospite} · ${stato.replace(/_/g, ' ')}`;
+                    return `<button type="button"
+                        class="planner-mobile-booking planner-status-${stato.toLowerCase()}"
+                        data-prenotazione-ids="${escapHtml(prenotazione.id)}"
+                        aria-label="${escapHtml(etichetta)}">
+                        <span class="planner-mobile-room">${escapHtml(stanza.nome_stanza)}</span>
+                        <span class="planner-mobile-guest">${escapHtml(ospite)}</span>
+                        <span class="planner-mobile-status">${escapHtml(stato.replace(/_/g, ' '))}</span>
+                    </button>`;
+                }).join('');
+                const schedeLibere = stanzeLibere.map(stanza => data < oggi
+                    ? `<span class="planner-free-room">${escapHtml(stanza.nome_stanza)}</span>`
+                    : `<button type="button" class="planner-free-room planner-free-room-action"
+                        data-planner-new data-stanza-id="${escapHtml(stanza.id)}" data-date="${data}">
+                        ${escapHtml(stanza.nome_stanza)}
+                    </button>`
+                ).join('');
+                const dataBreve = new Intl.DateTimeFormat('it-IT', { weekday: 'short', day: 'numeric', month: 'short' })
+                    .format(new Date(`${data}T12:00:00`));
+                const occupazioneEtichetta = prenotazioniGiorno.length === 1
+                    ? '1 occupata'
+                    : `${prenotazioniGiorno.length} occupate`;
+                giorniMobile.push(`<article class="planner-mobile-day${data === oggi ? ' planner-mobile-day-today' : ''}">
+                    <header class="planner-mobile-day-header">
+                        <strong>${escapHtml(dataBreve)}</strong>
+                        <span>${occupazioneEtichetta} · ${stanzeLibere.length} libere</span>
+                    </header>
+                    <div class="planner-mobile-bookings">
+                        ${schedePrenotazioni || '<span class="planner-mobile-no-bookings">Nessuna prenotazione</span>'}
+                    </div>
+                    <details class="planner-mobile-availability"${prenotazioniGiorno.length === 0 ? ' open' : ''}>
+                        <summary>${stanzeLibere.length ? `${stanzeLibere.length} ${stanzeLibere.length === 1 ? 'stanza libera' : 'stanze libere'}` : 'Nessuna stanza libera'}</summary>
+                        <div class="planner-mobile-free-rooms">
+                            ${schedeLibere || '<span class="planner-free-room">Tutte le stanze sono occupate</span>'}
+                        </div>
+                    </details>
+                </article>`);
+            }
+
+            calendarPlannerRows.innerHTML = righeDesktop.join('');
+            calendarPlannerMobile.innerHTML = giorniMobile.join('');
+        } catch (error) {
+            console.error('Impossibile visualizzare il planner:', error);
+            calendarPlanner.insertAdjacentHTML(
+                'afterbegin',
+                '<div class="alert alert-danger" role="alert">Non è stato possibile visualizzare il planner delle camere.</div>'
+            );
+        }
+    }
 
     function impostaVistaCalendario(vista) {
-        const mostraAgenda = vista === 'agenda';
-        if (calendarGrid) calendarGrid.hidden = mostraAgenda;
-        if (calendarAgenda) calendarAgenda.hidden = !mostraAgenda;
-        calendarGridToggle?.classList.toggle('active', !mostraAgenda);
-        calendarGridToggle?.setAttribute('aria-pressed', String(!mostraAgenda));
-        calendarAgendaToggle?.classList.toggle('active', mostraAgenda);
-        calendarAgendaToggle?.setAttribute('aria-pressed', String(mostraAgenda));
+        calendarWrapper?.classList.toggle('calendar-planner-active', vista === 'planner');
+        const viste = [
+            ['grid', calendarGrid, calendarGridToggle],
+            ['agenda', calendarAgenda, calendarAgendaToggle],
+            ['planner', calendarPlanner, calendarPlannerToggle]
+        ];
+        viste.forEach(([nome, elemento, pulsante]) => {
+            const attiva = vista === nome;
+            if (elemento) elemento.hidden = !attiva;
+            pulsante?.classList.toggle('active', attiva);
+            pulsante?.setAttribute('aria-pressed', String(attiva));
+        });
     }
 
     calendarGridToggle?.addEventListener('click', () => impostaVistaCalendario('grid'));
     calendarAgendaToggle?.addEventListener('click', () => impostaVistaCalendario('agenda'));
-    if (window.matchMedia('(max-width: 575.98px)').matches) {
-        impostaVistaCalendario('agenda');
+    calendarPlannerToggle?.addEventListener('click', () => impostaVistaCalendario('planner'));
+    renderPlanner();
+    if (window.matchMedia('(max-width: 767.98px)').matches) {
+        impostaVistaCalendario('planner');
     }
 
     calendarAgenda?.addEventListener('click', event => {
         const prenotazione = event.target.closest('[data-prenotazione-ids]');
         if (!prenotazione) return;
 
+        const ids = [...new Set(prenotazione.dataset.prenotazioneIds.split(',').filter(Boolean))];
+        if (ids.length) apriDettagliPrenotazioni(ids);
+    });
+
+    async function avviaPrenotazionePlanner(stanzaId, dataArrivo) {
+        if (dataArrivo < (calendarPlanner?.dataset.today || '')) {
+            await window.mostraMessaggio('Non è possibile creare una prenotazione con check-in nel passato.', 'warning');
+            return;
+        }
+
+        const formPrenotazione = document.getElementById('formPrenotazione');
+        const selectStruttura = document.getElementById('strutturaId');
+        const selectStanza = document.getElementById('stanzaId');
+        const dataDal = document.getElementById('dataDal');
+        const dataAl = document.getElementById('dataAl');
+        if (!formPrenotazione || !selectStruttura || !selectStanza || !dataDal || !dataAl) return;
+
+        try {
+            const strutture = await window.caricaListaStrutture?.();
+            const struttura = strutture?.find(item =>
+                item.stanze?.some(stanza => String(stanza.id) === String(stanzaId))
+            );
+            if (!struttura) {
+                throw new Error('La stanza selezionata non è più disponibile.');
+            }
+
+            formPrenotazione.reset();
+            delete formPrenotazione.dataset.editId;
+            delete formPrenotazione.dataset.originalArrival;
+            document.getElementById('prenotazione_id').value = '';
+            document.getElementById('prenotazione_cliente_id').value = '';
+            document.getElementById('infoClienteSelezionato').value = 'Nessun cliente associato';
+            document.querySelector('#formPrenotazione [name="stato"]').value = 'BOZZA';
+            document.getElementById('bozzaImpegnoAttivo').checked = true;
+            document.getElementById('bozzaDurataOre').value = '24';
+            selectStruttura.value = struttura.id;
+            selectStruttura.dispatchEvent(new Event('change', { bubbles: true }));
+            selectStanza.value = String(stanzaId);
+            if (selectStanza.value !== String(stanzaId)) {
+                throw new Error('Impossibile selezionare la stanza nel modulo prenotazione.');
+            }
+
+            dataDal.value = dataArrivo;
+            dataDal.dispatchEvent(new Event('change', { bubbles: true }));
+            const checkout = new Date(`${dataArrivo}T12:00:00`);
+            checkout.setDate(checkout.getDate() + 1);
+            dataAl.value = [
+                checkout.getFullYear(),
+                String(checkout.getMonth() + 1).padStart(2, '0'),
+                String(checkout.getDate()).padStart(2, '0')
+            ].join('-');
+            dataAl.dispatchEvent(new Event('change', { bubbles: true }));
+
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('prenotazioneModal')).show();
+        } catch (error) {
+            console.error('Impossibile avviare la prenotazione dal planner:', error);
+            await window.mostraMessaggio(error.message || 'Impossibile aprire il modulo prenotazione.', 'error');
+        }
+    }
+
+    calendarPlanner?.addEventListener('click', event => {
+        const cellaLibera = event.target.closest('[data-planner-new]');
+        if (cellaLibera) {
+            avviaPrenotazionePlanner(cellaLibera.dataset.stanzaId, cellaLibera.dataset.date);
+            return;
+        }
+
+        const prenotazione = event.target.closest('[data-prenotazione-ids]');
+        if (!prenotazione) return;
         const ids = [...new Set(prenotazione.dataset.prenotazioneIds.split(',').filter(Boolean))];
         if (ids.length) apriDettagliPrenotazioni(ids);
     });
