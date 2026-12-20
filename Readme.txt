@@ -45,21 +45,3 @@ volume contiene gia' dati, lo script non viene rieseguito: per aggiornare un
 database preesistente importa, dopo un backup, db/migrate_auth.sql se non e'
 gia' stato eseguito e db/migrate_saldo_versato.sql una sola volta.
 
-------------------------------------------------------
-******** amministratore: *********
-andreadesantis.da@gmail.com  -- Elettronica1
-
-*********** Utentenza dipendenti
-andrew.des1981@gmail.com  --- Cambiala01!@
------------------------------------------------------
-
-2 amministratore
-immagrassi0@gmail.com
-immagrassi1983
-
--------------------------------------
-12/12/2026 
-creata nuova casella mail Aruba
-info@desantisandrea.it
-Elettronica1!@
-

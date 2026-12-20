@@ -4,12 +4,12 @@
 // Per caselle associate a un dominio Aruba: smtps.aruba.it, porta 465, SSL.
 // Per caselle gratuite @aruba.it: usa smtp.aruba.it con la stessa porta e cifratura.
 return [
-    'base_url' => 'https://desantisandrea.it',
+    'base_url' => 'https://example.com',
     'host' => 'smtps.aruba.it',
     'port' => 465,
-    'username' => 'info@desantisandrea.it',
-    'password' => 'Elettronica1!',
+    'username' => 'mailbox@example.com',
+    'password' => 'replace-with-mailbox-password',
     'encryption' => 'ssl',
-    'from_address' => 'info@desantisandrea.it',
+    'from_address' => 'mailbox@example.com',
     'from_name' => 'GuestMaster',
 ];

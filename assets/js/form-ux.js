@@ -123,7 +123,10 @@
 
         if (inInvio) {
             if (inviiAttivi.has(form)) return false;
-            const pulsante = form.querySelector('button[type="submit"], button:not([type]), input[type="submit"]');
+            const selettoriInvio = 'button[type="submit"], button:not([type]), input[type="submit"]';
+            const pulsante = form.querySelector(selettoriInvio)
+                || Array.from(form.ownerDocument.querySelectorAll(selettoriInvio))
+                    .find(elemento => elemento.form === form);
             inviiAttivi.set(form, pulsante ? {
                 pulsante,
                 contenuto: pulsante.innerHTML,

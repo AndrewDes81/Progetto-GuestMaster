@@ -63,6 +63,13 @@ document.addEventListener('DOMContentLoaded', function () {
             caricaListaStrutture();
         });
 
+        strutturaModalEl.addEventListener('shown.bs.modal', function () {
+            const tooltip = avvisoStruttura?.querySelector('[data-bs-toggle="tooltip"]');
+            if (tooltip && window.bootstrap?.Tooltip) {
+                window.bootstrap.Tooltip.getOrCreateInstance(tooltip);
+            }
+        });
+
         strutturaModalEl.addEventListener('hidden.bs.modal', function () {
             formStruttura?.reset();
             if (strutturaIdEdit) strutturaIdEdit.value = '';

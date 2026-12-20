@@ -6,20 +6,20 @@
 
 .modal .modal-header {
     padding: 1rem 1.35rem !important;
-    color: #fff !important;
-    background-color: var(--gm-primary) !important;
-    border-bottom: 0;
+    color: #1f425d !important;
+    background-color: #eaf2f8 !important;
+    border-bottom: 1px solid #d6e3ed;
 }
 
 .modal .modal-header .modal-title {
-    color: #fff !important;
+    color: #1f425d !important;
     font-size: 1.05rem;
     font-weight: 650;
 }
 
 .modal .modal-header .btn-close {
-    filter: brightness(0) invert(1);
-    opacity: 0.85;
+    filter: none;
+    opacity: 0.65;
 }
 
 .modal .modal-header .btn-close:hover {
@@ -80,6 +80,77 @@
 
 .modal .invalid-feedback {
     font-size: 0.8rem;
+}
+
+.modal-backdrop.show {
+    --bs-backdrop-bg: #142231;
+    --bs-backdrop-opacity: 0.62;
+    -webkit-backdrop-filter: blur(2px);
+    backdrop-filter: blur(2px);
+}
+
+.room-empty-state {
+    min-height: 9rem;
+    padding: 1rem;
+    border: 1px solid #d8e4ed;
+    border-left: 4px solid #7ba7c7;
+    border-radius: 0.85rem;
+    background-color: #f7fafc;
+    color: #4b6172;
+}
+
+.room-empty-state-content {
+    display: flex;
+    min-height: 7rem;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.65rem;
+    text-align: center;
+}
+
+.room-empty-state-icon {
+    display: grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    place-items: center;
+    border-radius: 50%;
+    color: var(--gm-primary);
+    background-color: #eaf2f8;
+    font-size: 1.25rem;
+}
+
+.room-empty-state-tooltip > .btn {
+    pointer-events: none;
+}
+
+.ocr-settings {
+    padding: 0.85rem 0.9rem;
+    border: 1px solid #e1e8ef;
+    border-radius: 0.75rem;
+    background-color: #f8fafc;
+}
+
+.ocr-settings-summary {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    color: #34495e;
+    cursor: pointer;
+    list-style: none;
+}
+
+.ocr-settings-summary::-webkit-details-marker {
+    display: none;
+}
+
+.ocr-settings-chevron {
+    color: #64748b;
+    transition: transform 0.2s ease;
+}
+
+.ocr-settings[open] .ocr-settings-chevron {
+    transform: rotate(180deg);
 }
 
 #clienteModal .cliente-modal-actions {

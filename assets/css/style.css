@@ -108,7 +108,7 @@ body {
     position: fixed;
     top: 70px;
     left: 0;
-    background-color: #ffffff;
+    background-color: #f8fafc;
     border-right: 1px solid #e3e8ee;
     z-index: 1040;
     display: flex;
@@ -133,12 +133,12 @@ body {
 
 .sidebar .nav-link:hover {
     color: var(--gm-primary);
-    background-color: #f8fafc;
+    background-color: #edf3f7;
 }
 
 .sidebar .nav-link.active {
     color: var(--gm-primary) !important;
-    background-color: #eaf2f8 !important;
+    background-color: #e2edf6 !important;
     border-left: 4px solid var(--gm-primary) !important;
     font-weight: 600;
 }
