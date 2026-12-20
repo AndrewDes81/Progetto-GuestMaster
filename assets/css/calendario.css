@@ -553,27 +553,8 @@
 }
 
 .planner-free-slot {
-    display: grid;
-    width: 100%;
+    display: block;
     min-height: 2.7rem;
-    place-items: center;
-    border: 0;
-    color: #94a3b8;
-    background: transparent;
-    opacity: 0.35;
-    transition: opacity 0.15s ease, color 0.15s ease, background 0.15s ease;
-}
-
-.planner-cell-free:hover .planner-free-slot,
-.planner-free-slot:focus-visible {
-    color: var(--gm-primary);
-    background: #f0f6fb;
-    opacity: 1;
-}
-
-.planner-free-slot:focus-visible {
-    outline: 2px solid var(--gm-primary);
-    outline-offset: -2px;
 }
 
 .planner-booking {
@@ -719,16 +700,6 @@
     color: #176b48;
     background: #f2faf5;
     font-size: 0.7rem;
-}
-
-.planner-free-room-action {
-    cursor: pointer;
-}
-
-.planner-free-room-action:hover,
-.planner-free-room-action:focus-visible {
-    border-color: #176b48;
-    background: #e4f3eb;
 }
 
 .calendar-planner-empty {

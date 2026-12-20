@@ -382,7 +382,7 @@ $prenotazioniPlanner = array_values(array_filter(
             </div>
         <?php else: ?>
             <div class="calendar-planner-legend" aria-label="Legenda planner">
-                <span><i class="planner-dot planner-dot-libera"></i>Disponibile · clicca per creare</span>
+                <span><i class="planner-dot planner-dot-libera"></i>Disponibile</span>
                 <span><i class="planner-dot planner-dot-prenotata"></i>Prenotata</span>
                 <span><i class="planner-dot planner-dot-caparra"></i>Caparra versata</span>
                 <span><i class="planner-dot planner-dot-saldo"></i>Saldo pagato</span>

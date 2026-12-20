@@ -166,12 +166,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 valore.setUTCDate(valore.getUTCDate() + giorni);
                 return valore.toISOString().slice(0, 10);
             };
-            const etichettaData = data => new Intl.DateTimeFormat('it-IT', {
-                weekday: 'long',
-                day: 'numeric',
-                month: 'long'
-            }).format(new Date(`${data}T12:00:00`));
-
             prenotazioni.forEach(prenotazione => {
                 const inizio = prenotazione.dal < dataIso(1) ? dataIso(1) : prenotazione.dal;
                 const fine = prenotazione.al > inizioMeseProssimo ? inizioMeseProssimo : prenotazione.al;
@@ -186,7 +180,6 @@ document.addEventListener('DOMContentLoaded', () => {
             const giorniMobile = [];
             for (let giorno = 1; giorno <= numeroGiorni; giorno += 1) {
                 const data = dataIso(giorno);
-                const dataLabel = etichettaData(data);
                 const classOggi = data === oggi ? ' planner-day-today' : '';
                 const celle = stanze.map(stanza => {
                     const prenotazioniGiorno = occupazioni.get(`${stanza.id}:${data}`) || [];
@@ -195,11 +188,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             return '<td class="planner-cell planner-cell-past"><span aria-hidden="true">·</span></td>';
                         }
                         return `<td class="planner-cell planner-cell-free">
-                            <button type="button" class="planner-free-slot" data-planner-new
-                                data-stanza-id="${escapHtml(stanza.id)}" data-date="${data}"
-                                aria-label="Crea prenotazione per ${escapHtml(stanza.nome_stanza)}, ${escapHtml(dataLabel)}">
-                                <i class="bi bi-plus-lg" aria-hidden="true"></i>
-                            </button>
+                            <span class="planner-free-slot" aria-hidden="true"></span>
                         </td>`;
                     }
 
@@ -255,12 +244,8 @@ document.addEventListener('DOMContentLoaded', () => {
                         <span class="planner-mobile-status">${escapHtml(stato.replace(/_/g, ' '))}</span>
                     </button>`;
                 }).join('');
-                const schedeLibere = stanzeLibere.map(stanza => data < oggi
-                    ? `<span class="planner-free-room">${escapHtml(stanza.nome_stanza)}</span>`
-                    : `<button type="button" class="planner-free-room planner-free-room-action"
-                        data-planner-new data-stanza-id="${escapHtml(stanza.id)}" data-date="${data}">
-                        ${escapHtml(stanza.nome_stanza)}
-                    </button>`
+                const schedeLibere = stanzeLibere.map(stanza =>
+                    `<span class="planner-free-room">${escapHtml(stanza.nome_stanza)}</span>`
                 ).join('');
                 const dataBreve = new Intl.DateTimeFormat('it-IT', { weekday: 'short', day: 'numeric', month: 'short' })
                     .format(new Date(`${data}T12:00:00`));
@@ -326,62 +311,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (ids.length) apriDettagliPrenotazioni(ids);
     });
 
-    async function avviaPrenotazionePlanner(stanzaId, dataArrivo) {
-        if (dataArrivo < (calendarPlanner?.dataset.today || '')) {
-            await window.mostraMessaggio('Non è possibile creare una prenotazione con check-in nel passato.', 'warning');
-            return;
-        }
-
-        const formPrenotazione = document.getElementById('formPrenotazione');
-        const selectStruttura = document.getElementById('strutturaId');
-        const selectStanza = document.getElementById('stanzaId');
-        const dataDal = document.getElementById('dataDal');
-        const dataAl = document.getElementById('dataAl');
-        if (!formPrenotazione || !selectStruttura || !selectStanza || !dataDal || !dataAl) return;
-
-        try {
-            const strutture = await window.caricaListaStrutture?.();
-            const struttura = strutture?.find(item =>
-                item.stanze?.some(stanza => String(stanza.id) === String(stanzaId))
-            );
-            if (!struttura) {
-                throw new Error('La stanza selezionata non è più disponibile.');
-            }
-
-            window.resetFormPrenotazione();
-            document.querySelector('#formPrenotazione [name="stato"]').value = 'BOZZA';
-            selectStruttura.value = struttura.id;
-            selectStruttura.dispatchEvent(new Event('change', { bubbles: true }));
-            selectStanza.value = String(stanzaId);
-            if (selectStanza.value !== String(stanzaId)) {
-                throw new Error('Impossibile selezionare la stanza nel modulo prenotazione.');
-            }
-
-            dataDal.value = dataArrivo;
-            dataDal.dispatchEvent(new Event('change', { bubbles: true }));
-            const checkout = new Date(`${dataArrivo}T12:00:00`);
-            checkout.setDate(checkout.getDate() + 1);
-            dataAl.value = [
-                checkout.getFullYear(),
-                String(checkout.getMonth() + 1).padStart(2, '0'),
-                String(checkout.getDate()).padStart(2, '0')
-            ].join('-');
-            dataAl.dispatchEvent(new Event('change', { bubbles: true }));
-
-            bootstrap.Modal.getOrCreateInstance(document.getElementById('prenotazioneModal')).show();
-        } catch (error) {
-            console.error('Impossibile avviare la prenotazione dal planner:', error);
-            await window.mostraMessaggio(error.message || 'Impossibile aprire il modulo prenotazione.', 'error');
-        }
-    }
-
     calendarPlanner?.addEventListener('click', event => {
-        const cellaLibera = event.target.closest('[data-planner-new]');
-        if (cellaLibera) {
-            avviaPrenotazionePlanner(cellaLibera.dataset.stanzaId, cellaLibera.dataset.date);
-            return;
-        }
-
         const prenotazione = event.target.closest('[data-prenotazione-ids]');
         if (!prenotazione) return;
         const ids = [...new Set(prenotazione.dataset.prenotazioneIds.split(',').filter(Boolean))];
