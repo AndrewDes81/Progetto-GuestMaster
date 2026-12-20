@@ -200,7 +200,13 @@ body {
 .brand-key-icon {
     font-size: 1.8rem !important; /* Icona della chiave grande e visibile */
     line-height: 1;
-    color: #fff;
+    color: #D9A75A;
+    transition: color 0.18s ease;
+}
+
+.top-navbar a:hover .brand-key-icon,
+.top-navbar a:focus-visible .brand-key-icon {
+    color: #E5B567;
 }
 
 /* Pulsante Hamburger senza sfondi antiestetici */
